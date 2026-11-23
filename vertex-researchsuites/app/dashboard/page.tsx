@@ -9,6 +9,7 @@ import TransactionHistory from '../../components/TransactionHistory';
 import PurchaseHistory from '../../components/PurchaseHistory';
 import BannerSlider from '../../components/BannerSlider';
 import { checkFeatureAccess } from '@/lib/checkFeatureAccess'
+import FeedbackForm from './FeedbackForm'
 
 type BannerMessage = {
   message_text: string
@@ -348,6 +349,7 @@ export default function Dashboard() {
         {featureCard('🎙️', 'Voice Transcription & Analysis', 'Upload interview audio, get transcript + notes', () => router.push('/voice-transcription/pricing'), false, 0, flags['voice-transcription'] === false)}
       </div>
     <BannerSlider placement="bottom" name={firstName} />
+      <FeedbackForm />
     </div>
     </div>
   )
