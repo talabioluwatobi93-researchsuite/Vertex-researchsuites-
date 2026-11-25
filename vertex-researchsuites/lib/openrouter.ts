@@ -313,3 +313,20 @@ export async function callQualCoderBChain(prompt: string, timeoutMs: number = 45
     return { content, providerUsed: 'coderb-fallback' }
   }
 }
+
+// Timed proposal call: caps each model try so the fallback can still run inside Vercel's 60s limit.
+export async function callProposalChainTimed(prompt: string, budgetMs: number): Promise<OpenRouterResult> {
+  const t0 = Date.now();
+  const firstCap = Math.min(28000, budgetMs);
+  try {
+    const content = await callOpenRouterStreaming(PROPOSAL_MODEL_ROUTES.primary, prompt, firstCap);
+    return { content, providerUsed: 'deepseek-openrouter' };
+  } catch (err: any) {
+    if (String(err.message).startsWith('CONFIG_ERROR')) throw err;
+    const left = budgetMs - (Date.now() - t0);
+    if (left < 6000) throw err;
+    console.error('Proposal primary failed, falling back:', err);
+    const content = await callOpenRouterStreaming(PROPOSAL_MODEL_ROUTES.fallback, prompt, left);
+    return { content, providerUsed: 'gpt4o-mini-fallback' };
+  }
+}
