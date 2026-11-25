@@ -14,6 +14,7 @@ export interface VerifiedRef {
   volume: string;
   issue: string;
   pages: string;
+  abstract?: string;
 }
 
 const MAILTO = process.env.CITATION_MAILTO || '';
@@ -55,7 +56,7 @@ async function searchCrossref(query: string, rows: number, o: SearchOpts): Promi
   const p = new URLSearchParams({
     'query.bibliographic': query,
     rows: String(rows),
-    select: 'DOI,title,author,issued,container-title,volume,issue,page',
+    select: 'DOI,title,author,issued,container-title,volume,issue,page,abstract',
   });
   if (filters.length) p.set('filter', filters.join(','));
   if (MAILTO) p.set('mailto', MAILTO);
@@ -75,9 +76,26 @@ async function searchCrossref(query: string, rows: number, o: SearchOpts): Promi
       source: 'crossref', doi, url: `https://doi.org/${doi}`, title, authors, year,
       journal: clean(it['container-title']?.[0]),
       volume: clean(it.volume), issue: clean(it.issue), pages: clean(it.page),
+      abstract: cleanAbstract(it.abstract),
     });
   }
   return out;
+}
+
+function cleanAbstract(v: any): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, 600) : undefined;
+}
+
+function rebuildAbstract(inv: any): string | undefined {
+  if (!inv || typeof inv !== 'object') return undefined;
+  const words: string[] = [];
+  for (const w of Object.keys(inv)) {
+    const pos = inv[w];
+    if (Array.isArray(pos)) for (const q of pos) words[q] = w;
+  }
+  return cleanAbstract(words.filter(Boolean).join(' '));
 }
 
 function splitName(full: string): Author {
@@ -94,7 +112,7 @@ async function searchOpenAlex(query: string, rows: number, o: SearchOpts): Promi
     search: query,
     filter: filters.join(','),
     'per-page': String(rows),
-    select: 'doi,title,publication_year,authorships,primary_location,biblio',
+    select: 'doi,title,publication_year,authorships,primary_location,biblio,abstract_inverted_index',
   });
   if (MAILTO) p.set('mailto', MAILTO);
   const j = await getJson(`https://api.openalex.org/works?${p.toString()}`);
@@ -117,6 +135,7 @@ async function searchOpenAlex(query: string, rows: number, o: SearchOpts): Promi
       journal: clean(it.primary_location?.source?.display_name),
       volume: clean(b.volume), issue: clean(b.issue),
       pages: fp && lp && fp !== lp ? `${fp}-${lp}` : fp,
+      abstract: rebuildAbstract(it.abstract_inverted_index),
     });
   }
   return out;
