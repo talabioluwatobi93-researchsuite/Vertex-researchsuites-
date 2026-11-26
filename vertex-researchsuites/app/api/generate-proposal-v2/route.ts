@@ -75,6 +75,50 @@ function ctxText(institution: string, course: string, department: string, type: 
   return `Student details:\nInstitution: ${institution}\nCourse of study: ${course}\nDepartment: ${department}\nStudy type: ${type}`;
 }
 
+const CITE_TASKS: Record<string, { task: string; words: number }> = {
+  '1.1': { task: 'Write the background of the study: the general context of the topic, why it matters, and the main issues, moving from broad to specific. Cite at most 3 verified studies, only where they genuinely fit; citing none is acceptable.', words: 150 },
+  '1.2': { task: 'Write the statement of the problem: the specific gap or issue this study addresses and why it needs research. Cite at most 2 verified studies, only where they genuinely fit; citing none is acceptable.', words: 150 },
+  '2.1': { task: 'Write the conceptual review: explain the key concepts of the topic in short paragraphs, each concept with its meaning and relevance. Cite verified studies only where they genuinely fit.', words: 250 },
+  '2.2': { task: 'Write the empirical review: summarise EACH study in the verified list in one or two sentences, using only its title and abstract, in smooth connected paragraphs. If the list is empty, write one short general sentence without citing anyone.', words: 400 },
+  '2.4': { task: 'Write the summary of the literature and the gap: summarise what the reviewed studies show and state clearly the gap this study fills. Cite verified studies only where they genuinely fit.', words: 150 },
+};
+
+function citeName(r: VerifiedRef): string {
+  const f = (i: number) => String(r.authors[i]?.family || '').trim();
+  const who = r.authors.length >= 3 ? `${f(0)} et al.` : r.authors.length === 2 ? `${f(0)} and ${f(1)}` : f(0);
+  return `${who} (${r.year})`;
+}
+
+function refListText(refs: VerifiedRef[], numbered: boolean): string {
+  if (!refs.length) return 'No verified studies are available. Do not cite any study.';
+  return refs.map((r, i) => `${numbered ? `[${i + 1}] ` : ''}${citeName(r)}: "${r.title}"${r.journal ? `, ${r.journal}` : ''}. ${r.abstract ? 'Abstract: ' + r.abstract.slice(0, 600) : 'No abstract available.'}`).join('\n');
+}
+
+function citePrompt(ctx: string, topic: string, key: string, list: string, numbered: boolean): string {
+  const how = numbered ? 'by its number in square brackets, for example [2], never by author name' : 'by the author name and year exactly as shown, for example "Surname (2023)"';
+  const c = CITE_TASKS[key];
+  return `You are an experienced academic research supervisor in Nigeria, writing one part of a student's research proposal.\n\n${ctx}\n\nChosen topic:\n${topic}\n\nVerified studies (the ONLY works you may cite):\n${list}\n\nTask: ${c.task}\n\nSTRICT RULES:\n- About ${c.words} words in total. Be precise, not verbose.\n- Cite ONLY studies from the verified list, ${how}. Never cite any other author, book, report or year.\n- Use only what the title and abstract say. Never invent findings, numbers, sample sizes, locations or methods. If a study has no abstract, write one cautious sentence based on its title and year only.\n- Clear, professional academic English for a Nigerian university.\n- Do NOT write any heading or title, preamble or closing remarks.\n- No markdown symbols and no bullet points.`;
+}
+
+async function handleB(body: any, deadline: number): Promise<NextResponse> {
+  const { institution = '', course = '', department = '', chosenTopic } = body;
+  if (!chosenTopic) return NextResponse.json({ error: 'No topic was provided.' }, { status: 400 });
+  const type: StudyType = ['quantitative', 'qualitative', 'mixed'].includes(body.studyType) ? body.studyType : 'quantitative';
+  const style = CITATION_STYLES.some((s) => s.value === body.citationStyle) ? String(body.citationStyle) : 'APA7';
+  const raw: any[] = Array.isArray(body.rawRefs) ? body.rawRefs : [];
+  const refs: VerifiedRef[] = raw.filter((r) => r && typeof r.title === 'string' && typeof r.year === 'number' && Array.isArray(r.authors) && r.authors.length > 0 && typeof r.authors[0].family === 'string').slice(0, 10);
+  const topic = topicTitle(String(chosenTopic));
+  const ctx = ctxText(String(institution), String(course), String(department), type);
+  const numbered = NUMBERED.has(style);
+  const list = refListText(refs, numbered);
+  const keys = Object.keys(CITE_TASKS);
+  const outs = await Promise.all(keys.map((k) => ask(citePrompt(ctx, topic, k, list, numbered), deadline)));
+  const fill: Record<string, string> = {};
+  keys.forEach((k, i) => { if (outs[i]) fill[k] = outs[i]; });
+  if (Object.keys(fill).length === 0) return NextResponse.json({ error: 'No section could be generated.' }, { status: 500 });
+  return NextResponse.json({ fill });
+}
+
 function splitObjectives(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   const re = /\[(1\.[345])\]\s*([\s\S]*?)(?=\[1\.[345]\]|$)/g;
@@ -104,6 +148,7 @@ async function handleProposal(req: NextRequest): Promise<NextResponse> {
     const body = await req.json();
     const { institution = '', course = '', department = '', chosenTopic, part } = body;
     if (!chosenTopic) return NextResponse.json({ error: 'No topic was provided.' }, { status: 400 });
+    if (part === 'B') return handleB(body, deadline);
     if (part && part !== 'A') return NextResponse.json({ error: 'Not implemented yet' }, { status: 501 });
     const type: StudyType = ['quantitative', 'qualitative', 'mixed'].includes(body.studyType) ? body.studyType : 'quantitative';
     const style = CITATION_STYLES.some((s) => s.value === body.citationStyle) ? String(body.citationStyle) : 'APA7';
@@ -127,6 +172,7 @@ async function handleProposal(req: NextRequest): Promise<NextResponse> {
       N: pop.N,
       sample: yamane(pop.N),
       refs: buildReferenceItems(found.refs, style),
+      rawRefs: found.refs,
       shortfall: found.shortfall,
       topicTitle: topic,
       citationStyle: style,
