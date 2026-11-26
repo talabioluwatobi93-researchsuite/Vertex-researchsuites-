@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/serverDb';
 import { checkJob, markJob } from '@/lib/jobGate';
 import { callProposalChainTimed } from '@/lib/openrouter';
+import type { StudyType } from '@/lib/proposalTemplateText';
 
 export const maxDuration = 60;
 
@@ -43,6 +44,33 @@ async function ask(prompt: string, deadline: number): Promise<string> {
     }
   }
   return '';
+}
+
+const WORDS: Record<string, number> = { '1.345': 200, '1.6': 100, '1.7': 100, '1.8': 100, '2.3': 150, '3.4': 150 };
+
+function sectionPrompt(ctx: string, topic: string, key: string, task: string): string {
+  return `You are an experienced academic research supervisor in Nigeria, writing one part of a student's research proposal.\n\n${ctx}\n\nChosen topic:\n${topic}\n\nTask: ${task}\n\nSTRICT RULES:\n- About ${WORDS[key]} words in total. Be precise, not verbose.\n- Clear, professional academic English for a Nigerian university.\n- Do NOT write any heading or title, preamble or closing remarks.\n- Do NOT cite any article, book or publication year.\n- No markdown symbols and no bullet points.`;
+}
+
+const TASKS: Record<string, string> = {
+  '1.6': 'Write the significance of the study: who benefits from it (students, institutions, policy makers, future researchers) and how.',
+  '1.7': 'Write the scope of the study: the topic area, the study population, the location and the period covered.',
+  '1.8': 'Define the key variables or concepts of the topic operationally, one per line, in the form "Term: how it is measured or understood in this study". Give 4 to 6 terms.',
+  '2.3': 'Name exactly TWO theories that support this topic. For each, give its name, who proposed it, its core ideas, and how it applies to this study.',
+  '3.4': 'Describe the research instrument that fits the study type above (questionnaire for quantitative, interview guide for qualitative, both for mixed): its sections, the type of items and the response scale, in a short paragraph.',
+};
+
+function objectivesPrompt(ctx: string, topic: string, hyp: boolean): string {
+  const task = 'Write the parts below, each starting with its tag on its own line. [1.3] one sentence starting "The aim of this study is to", then 3 to 4 specific objectives, one per line, numbered 1. 2. 3., each starting with "To". [1.4] one research question per objective, in the same order, numbered 1. 2. 3., each ending with a question mark.' + (hyp ? ' [1.5] one null hypothesis per research question, in the same order, in the form "H01: There is no significant relationship between X and Y", numbered H01, H02, H03.' : '');
+  return sectionPrompt(ctx, topic, '1.345', task);
+}
+
+function populationPrompt(topic: string, dept: string): string {
+  return `Topic: ${topic}\nDepartment: ${dept}\nSuggest the most suitable study population group (for example "undergraduate students of the department") and a realistic estimated number N of individuals in it at a Nigerian university. Reply with ONLY JSON like {"group":"...","N":2500} and nothing else.`;
+}
+
+function ctxText(institution: string, course: string, department: string, type: StudyType): string {
+  return `Student details:\nInstitution: ${institution}\nCourse of study: ${course}\nDepartment: ${department}\nStudy type: ${type}`;
 }
 
 async function handleProposal(req: NextRequest): Promise<NextResponse> {
