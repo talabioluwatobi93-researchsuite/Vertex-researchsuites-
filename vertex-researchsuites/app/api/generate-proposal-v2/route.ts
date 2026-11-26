@@ -3,6 +3,7 @@ import { formatReference, VerifiedRef } from '@/lib/citationVerify';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/serverDb';
 import { checkJob, markJob } from '@/lib/jobGate';
+import { callProposalChainTimed } from '@/lib/openrouter';
 
 export const maxDuration = 60;
 
@@ -25,6 +26,23 @@ function buildReferenceItems(refs: VerifiedRef[], style: string): { text: string
     const text = style === 'IEEE' ? `[${i + 1}] ${t}` : NUMBERED.has(style) ? `${i + 1}. ${t}` : t;
     return { text, url: r.url };
   });
+}
+
+const SOON = 6000;
+
+async function ask(prompt: string, deadline: number): Promise<string> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const left = deadline - Date.now();
+    if (left < SOON) break;
+    try {
+      const r = await callProposalChainTimed(prompt, left);
+      const text = plain(r.content || '');
+      if (text) return text;
+    } catch (err: any) {
+      if (String(err && err.message).startsWith('CONFIG_ERROR')) throw err;
+    }
+  }
+  return '';
 }
 
 async function handleProposal(req: NextRequest): Promise<NextResponse> {
