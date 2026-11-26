@@ -97,6 +97,7 @@ export default function NewProposal() {
   const [proposals, setProposals] = useState<ProposalDoc[]>([]);
   const [progressMsg, setProgressMsg] = useState("");
   const [citationStyle, setCitationStyle] = useState("APA7");
+  const [pf, setPf] = useState({ name: "", matric: "", faculty: "", supervisor: "", degree: "B.Sc.", group: "", studyType: "quantitative" });
 
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
@@ -225,11 +226,7 @@ export default function NewProposal() {
   const handleChooseTopic = (topic: TopicPreview) => {
     setSelectedTopic(topic);
     setErrorMsg("");
-    if (fullPrice === 0) {
-      handleGenerateFullProposal(topic);
-    } else {
-      setShowFullConfirm(true);
-    }
+    setShowFullConfirm(true);
   };
 
   const handleAcceptFull = async () => {
