@@ -57,7 +57,7 @@ export function assembleProposal(a: AssembleInput): string {
       out.push(...(AI_KEYS.has(h.num) ? aiLines(h.num, a.fill[h.num]) : fixedLines(h.num, a, style)));
     }
   }
-  out.push(`§C CHAPTER REFERENCES|(${style.toUpperCase()} FORMAT)`);
+  out.push(`§C CHAPTER REFERENCES|(${style.replace(/[()]/g, "").toUpperCase()} FORMAT)`);
   out.push(...(a.refs.length ? a.refs.map((r) => `§R ${r}`) : ['No verified references could be retrieved for this topic. Please add your own sources.']));
   if (a.feedback.trim()) {
     out.push('§C BONUS|SUPERVISOR-STYLE FEEDBACK');
