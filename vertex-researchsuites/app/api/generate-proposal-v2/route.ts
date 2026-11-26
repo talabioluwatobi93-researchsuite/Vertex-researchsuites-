@@ -119,6 +119,22 @@ async function handleB(body: any, deadline: number): Promise<NextResponse> {
   return NextResponse.json({ fill });
 }
 
+function feedbackPrompt(ctx: string, topic: string, draft: string): string {
+  return `You are an experienced academic research supervisor in Nigeria reviewing a student's draft research proposal.\n\n${ctx}\n\nChosen topic:\n${topic}\n\nDraft proposal:\n${draft.slice(0, 12000)}\n\nTask: go through the proposal chapter by chapter (Chapter One, Chapter Two, Chapter Three). For each, give 2 or 3 questions a supervisor would ask, each with a direct, specific answer grounded in what the draft actually says.\n\nFORMAT (plain text, no markdown symbols):\nSection: [section name]\nQuestion: [the question]\nAnswer: [a direct, specific answer grounded in the draft]\n\nRULES:\n- Ground every question and answer in the draft above.\n- Do not cite any article, book, author or publication year.\n- No preamble and no closing remarks.`;
+}
+
+async function handleC(body: any, deadline: number): Promise<NextResponse> {
+  const { institution = '', course = '', department = '', chosenTopic, draft } = body;
+  if (!chosenTopic) return NextResponse.json({ error: 'No topic was provided.' }, { status: 400 });
+  if (typeof draft !== 'string' || !draft.trim()) return NextResponse.json({ error: 'No draft was provided.' }, { status: 400 });
+  const type: StudyType = ['quantitative', 'qualitative', 'mixed'].includes(body.studyType) ? body.studyType : 'quantitative';
+  const topic = topicTitle(String(chosenTopic));
+  const ctx = ctxText(String(institution), String(course), String(department), type);
+  const text = await ask(feedbackPrompt(ctx, topic, draft), deadline);
+  if (!text) return NextResponse.json({ error: 'Feedback could not be generated.' }, { status: 500 });
+  return NextResponse.json({ feedback: text });
+}
+
 function splitObjectives(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   const re = /\[(1\.[345])\]\s*([\s\S]*?)(?=\[1\.[345]\]|$)/g;
@@ -148,6 +164,7 @@ async function handleProposal(req: NextRequest): Promise<NextResponse> {
     const body = await req.json();
     const { institution = '', course = '', department = '', chosenTopic, part } = body;
     if (!chosenTopic) return NextResponse.json({ error: 'No topic was provided.' }, { status: 400 });
+    if (part === 'C') return handleC(body, deadline);
     if (part === 'B') return handleB(body, deadline);
     if (part && part !== 'A') return NextResponse.json({ error: 'Not implemented yet' }, { status: 501 });
     const type: StudyType = ['quantitative', 'qualitative', 'mixed'].includes(body.studyType) ? body.studyType : 'quantitative';
