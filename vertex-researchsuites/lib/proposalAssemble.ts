@@ -46,7 +46,7 @@ function fixedLines(num: string, a: AssembleInput, style: string): string[] {
 const AI_KEYS = new Set(['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '2.1', '2.2', '2.3', '2.4', '3.4']);
 
 export function assembleProposal(a: AssembleInput): string {
-  const style = a.style === 'APA7' ? 'APA (7th Edition)' : a.style;
+  const style = ({ APA7: 'APA (7th Edition)', APA6: 'APA (6th Edition)', MLA9: 'MLA (9th Edition)', Chicago17: 'Chicago (17th Edition)', Harvard: 'Harvard', Vancouver: 'Vancouver', IEEE: 'IEEE', Turabian9: 'Turabian (9th Edition)', OSCOLA: 'OSCOLA', AMA: 'AMA' } as Record<string, string>)[a.style] || a.style;
   const out: string[] = [];
   for (const [k, v] of Object.entries(a.cover)) out.push(`§V ${k}|${v}`);
   for (const ch of CHAPTERS) {
