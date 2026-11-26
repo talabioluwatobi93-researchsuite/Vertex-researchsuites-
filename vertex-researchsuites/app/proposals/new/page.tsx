@@ -569,12 +569,25 @@ export default function NewProposal() {
 
         {showFullConfirm && (
         <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", zIndex: 100 }}>
-          <div style={{ backgroundColor: "#ffffff", borderRadius: "18px", padding: "24px", maxWidth: "340px", width: "100%", textAlign: "center" }}>
-            <p style={{ color: "#333333", fontSize: 16, fontWeight: 700, marginBottom: "8px" }}>Confirm Payment</p>
-            <p style={{ color: "#555555", fontSize: 14, marginBottom: "20px" }}>₦{fullPrice} will be deducted from your wallet to generate the full proposal. Do you want to proceed?</p>
+          <div style={{ backgroundColor: "#ffffff", borderRadius: "18px", padding: "24px", maxWidth: "340px", maxHeight: "90vh", overflowY: "auto", width: "100%", textAlign: "center" }}>
+            <p style={{ color: "#333333", fontSize: 16, fontWeight: 700, marginBottom: "8px" }}>{Number(fullPrice) > 0 ? "Confirm Payment" : "Your proposal details"}</p>
+{Number(fullPrice) > 0 ? (<p style={{ color: "#555555", fontSize: 14, marginBottom: "20px" }}>₦{fullPrice} will be deducted from your wallet to generate the full proposal. Do you want to proceed?</p>) : (<p style={{ color: "#555555", fontSize: 14, marginBottom: "14px" }}>Your first full proposal is free. Fill in these details for the cover page.</p>)}
+            {[["name", "Full name"], ["matric", "Matric number"], ["faculty", "Faculty"], ["supervisor", "Supervisor"], ["group", "Population group (optional)"]].map(([k, label]) => (
+              <input key={k} value={(pf as any)[k]} onChange={(e) => setPf((q) => ({ ...q, [k]: e.target.value }))} placeholder={label} style={{ width: "100%", boxSizing: "border-box", padding: "10px", marginBottom: "8px", border: "1px solid #CCCCCC", borderRadius: "8px", fontSize: 14, color: "#333333", backgroundColor: "#FFFFFF" }} />
+            ))}
+            <select value={pf.degree} onChange={(e) => setPf((q) => ({ ...q, degree: e.target.value }))} style={{ width: "100%", boxSizing: "border-box", padding: "10px", marginBottom: "8px", border: "1px solid #CCCCCC", borderRadius: "8px", fontSize: 14, color: "#333333", backgroundColor: "#FFFFFF" }}>
+              <option value="B.Sc.">B.Sc.</option>
+              <option value="B.A.">B.A.</option>
+            </select>
+            <select value={pf.studyType} onChange={(e) => setPf((q) => ({ ...q, studyType: e.target.value }))} style={{ width: "100%", boxSizing: "border-box", padding: "10px", marginBottom: "8px", border: "1px solid #CCCCCC", borderRadius: "8px", fontSize: 14, color: "#333333", backgroundColor: "#FFFFFF" }}>
+              <option value="quantitative">Quantitative</option>
+              <option value="qualitative">Qualitative</option>
+              <option value="mixed">Mixed</option>
+            </select>
+
             <div style={{ display: "flex", gap: "10px" }}>
               <button onClick={() => setShowFullConfirm(false)} style={{ flex: 1, backgroundColor: "#EEEEEE", color: "#333333", border: "none", borderRadius: "10px", padding: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Reject</button>
-              <button onClick={handleAcceptFull} style={{ flex: 1, backgroundColor: "#D4AF37", color: "#333333", border: "none", borderRadius: "10px", padding: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Accept</button>
+              <button onClick={handleAcceptFull} disabled={!(pf.name.trim() && pf.matric.trim() && pf.faculty.trim() && pf.supervisor.trim())} style={{ flex: 1, backgroundColor: "#D4AF37", color: "#333333", border: "none", borderRadius: "10px", padding: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Accept</button>
             </div>
           </div>
         </div>
