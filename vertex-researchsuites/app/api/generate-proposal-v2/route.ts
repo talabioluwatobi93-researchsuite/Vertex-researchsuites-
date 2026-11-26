@@ -1,10 +1,12 @@
 // New proposal route (template-based). The old route stays as fallback.
-import { formatReference, VerifiedRef } from '@/lib/citationVerify';
+import { formatReference, searchVerifiedRefs, VerifiedRef } from '@/lib/citationVerify';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb, requireUser } from '@/lib/serverDb';
 import { checkJob, markJob } from '@/lib/jobGate';
 import { callProposalChainTimed } from '@/lib/openrouter';
 import type { StudyType } from '@/lib/proposalTemplateText';
+import { CITATION_STYLES } from '@/lib/citationStyles';
+import { yamane, hasHypotheses } from '@/lib/proposalTemplateText';
 
 export const maxDuration = 60;
 
@@ -73,9 +75,66 @@ function ctxText(institution: string, course: string, department: string, type: 
   return `Student details:\nInstitution: ${institution}\nCourse of study: ${course}\nDepartment: ${department}\nStudy type: ${type}`;
 }
 
+function splitObjectives(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const re = /\[(1\.[345])\]\s*([\s\S]*?)(?=\[1\.[345]\]|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) { if (m[2].trim()) out[m[1]] = m[2].trim(); }
+  return out;
+}
+
+function parsePopulation(raw: string): { group: string; N: number } {
+  let group = 'the study population';
+  let N = 1000;
+  try {
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) {
+      const j = JSON.parse(m[0]);
+      if (typeof j.group === 'string' && j.group.trim()) group = j.group.trim().slice(0, 80);
+      const n = Math.round(Number(j.N));
+      if (n >= 50 && n <= 1000000) N = n;
+    }
+  } catch {}
+  return { group, N };
+}
+
 async function handleProposal(req: NextRequest): Promise<NextResponse> {
-  void req;
-  return NextResponse.json({ error: 'Not implemented yet' }, { status: 501 });
+  const deadline = Date.now() + 50000;
+  try {
+    const body = await req.json();
+    const { institution = '', course = '', department = '', chosenTopic, part } = body;
+    if (!chosenTopic) return NextResponse.json({ error: 'No topic was provided.' }, { status: 400 });
+    if (part && part !== 'A') return NextResponse.json({ error: 'Not implemented yet' }, { status: 501 });
+    const type: StudyType = ['quantitative', 'qualitative', 'mixed'].includes(body.studyType) ? body.studyType : 'quantitative';
+    const style = CITATION_STYLES.some((s) => s.value === body.citationStyle) ? String(body.citationStyle) : 'APA7';
+    const topic = topicTitle(String(chosenTopic));
+    const ctx = ctxText(String(institution), String(course), String(department), type);
+    const keys = ['1.6', '1.7', '1.8', '2.3', '3.4'];
+    const [found, obj, popRaw, others] = await Promise.all([
+      searchVerifiedRefs(topic, 6).catch(() => ({ refs: [] as VerifiedRef[], fromYear: 0, shortfall: 6 })),
+      ask(objectivesPrompt(ctx, topic, hasHypotheses(type)), deadline),
+      ask(populationPrompt(topic, String(department)), deadline),
+      Promise.all(keys.map((k) => ask(sectionPrompt(ctx, topic, k, TASKS[k]), deadline))),
+    ]);
+    const fill: Record<string, string> = splitObjectives(obj);
+    if (!hasHypotheses(type)) delete fill['1.5'];
+    keys.forEach((k, i) => { if (others[i]) fill[k] = others[i]; });
+    if (Object.keys(fill).length === 0) throw new Error('No section could be generated');
+    const pop = parsePopulation(popRaw);
+    return NextResponse.json({
+      fill,
+      population: pop.group,
+      N: pop.N,
+      sample: yamane(pop.N),
+      refs: buildReferenceItems(found.refs, style),
+      shortfall: found.shortfall,
+      topicTitle: topic,
+      citationStyle: style,
+      studyType: type,
+    });
+  } catch (err: any) {
+    return NextResponse.json({ error: 'Something went wrong generating the proposal. Please try again.', detail: err.message }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
