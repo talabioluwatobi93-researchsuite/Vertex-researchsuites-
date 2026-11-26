@@ -5,6 +5,9 @@ import { supabase } from '@/lib/supabase';
 import { CITATION_STYLES } from "@/lib/citationStyles";
 import { parseProposal, linkify } from "@/lib/proposalFormat";
 import { proposalToDocxBlob, triggerDownload, safeFileName } from "@/lib/proposalDocx";
+import { assembleProposal } from "@/lib/proposalAssemble";
+import { isTemplateProposal, parseProposalText } from "@/lib/proposalTextReader";
+import { proposalToDocxBlobV2 } from "@/lib/proposalDocxV2";
 
 
 const GOLD = "#D4AF37";
@@ -264,7 +267,7 @@ export default function NewProposal() {
 
   const downloadDoc = async (d: ProposalDoc) => {
     try {
-      const blob = await proposalToDocxBlob(d.text);
+      const blob = isTemplateProposal(d.text) ? await (async () => { const t = parseProposalText(d.text); return proposalToDocxBlobV2(t.cover, t.blocks); })() : await proposalToDocxBlob(d.text);
       triggerDownload(blob, `${safeFileName(d.title)}.docx`);
     } catch {
       setErrorMsg("Could not prepare the Word file. Tap the Download button on that proposal to try again.");
@@ -309,26 +312,46 @@ export default function NewProposal() {
         const base = {
           institution, course, department, interest, sequence,
           researchType, problemStatement, chosenTopic: list[i].raw, citationStyle,
+          studyType: pf.studyType,
         };
-        const res = await jobFetch("/api/generate-proposal", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(base),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.proposal) throw new Error("proposal failed");
-        let text: string = data.proposal;
-        try {
-          const fres = await jobFetch("/api/generate-proposal", {
+        const post = async (extra: any) => {
+          const r = await jobFetch("/api/generate-proposal-v2", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...base, part: "feedback", draft: text }),
+            body: JSON.stringify({ ...base, ...extra }),
           });
-          const fdata = await fres.json();
-          text += "\n\n" + (fres.ok && fdata.feedback ? fdata.feedback : FEEDBACK_FALLBACK);
-        } catch {
-          text += "\n\n" + FEEDBACK_FALLBACK;
-        }
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || "request failed");
+          return j;
+        };
+        const A = await post({ part: "A" });
+        let fill: Record<string, string> = { ...A.fill };
+        try {
+          const Bj = await post({ part: "B", rawRefs: A.rawRefs, delivered: true });
+          fill = { ...fill, ...Bj.fill };
+        } catch {}
+        const data = { topicTitle: A.topicTitle as string };
+        const build = (feedback: string) => assembleProposal({
+          cover: {
+            title: A.topicTitle, name: pf.name.trim(), matric: pf.matric.trim(), department, faculty: pf.faculty.trim(),
+            university: institution, degree: pf.degree, course, supervisor: pf.supervisor.trim(),
+            monthYear: new Date().toLocaleString("en-GB", { month: "long", year: "numeric" }),
+          },
+          type: pf.studyType as any,
+          department,
+          N: A.N,
+          population: pf.group.trim() || A.population,
+          style: A.citationStyle,
+          tests: ["Pearson correlation", "regression"],
+          fill,
+          refs: (A.refs || []).map((x: any) => x.text),
+          feedback,
+        });
+        let text: string = build("");
+        try {
+          const Cj = await post({ part: "C", draft: text, delivered: true });
+          if (Cj.feedback) text = build(Cj.feedback);
+        } catch {}
         const doc: ProposalDoc = { title: data.topicTitle || list[i].title, text };
         done.push(doc);
         setProposals([...done]);
