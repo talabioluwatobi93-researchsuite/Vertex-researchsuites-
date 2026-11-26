@@ -26,6 +26,13 @@ function run(text: string, bold = false, italics = false, size = 24): TextRun {
   return new TextRun({ text, bold, italics, size, font: FONT });
 }
 
+function runs(text: string, bold = false, italics = false, size = 24): TextRun[] {
+  return text.split(/(«[^»]*»)/).filter(Boolean).map((p) =>
+    p.startsWith('«') && p.endsWith('»')
+      ? new TextRun({ text: p.slice(1, -1), bold, italics, size, font: FONT, highlight: 'yellow' })
+      : new TextRun({ text: p, bold, italics, size, font: FONT }));
+}
+
 function coverParas(c: Cover): Paragraph[] {
   const U = (s: string) => s.trim().toUpperCase();
   const mk = (lines: string[], before: number) => new Paragraph({
@@ -50,13 +57,13 @@ function blockPara(b: DocBlock): Paragraph {
   const L = AlignmentType.LEFT;
   switch (b.kind) {
     case 'chapter': return new Paragraph({ alignment: AlignmentType.CENTER, pageBreakBefore: true, spacing: { line: DOUBLE, before: 240, after: 240 }, children: [run(b.name, true, false, 28), new TextRun({ text: b.title, bold: true, size: 28, font: FONT, break: 1 })] });
-    case 'heading': return new Paragraph({ alignment: L, spacing: { line: DOUBLE, before: 240, after: 120 }, children: [run(b.text, true)] });
-    case 'sub': return new Paragraph({ alignment: L, spacing: { line: DOUBLE, before: 120, after: 80 }, children: [run(b.text, true, true)] });
-    case 'item': return new Paragraph({ alignment: L, spacing: { line: DOUBLE }, indent: { left: 720 }, children: [run(b.text)] });
-    case 'label': return new Paragraph({ alignment: j, spacing: { line: DOUBLE }, indent: { firstLine: 720 }, children: [run(b.label + ': ', true), run(b.text)] });
-    case 'formula': return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: DOUBLE }, children: [run(b.text, true)] });
-    case 'ref': return new Paragraph({ alignment: L, spacing: { line: DOUBLE }, indent: { left: 720, hanging: 720 }, children: [run(b.text)] });
-    default: return new Paragraph({ alignment: j, spacing: { line: DOUBLE }, indent: { firstLine: 720 }, children: [run(b.text)] });
+    case 'heading': return new Paragraph({ alignment: L, spacing: { line: DOUBLE, before: 240, after: 120 }, children: runs(b.text, true) });
+    case 'sub': return new Paragraph({ alignment: L, spacing: { line: DOUBLE, before: 120, after: 80 }, children: runs(b.text, true, true) });
+    case 'item': return new Paragraph({ alignment: L, spacing: { line: DOUBLE }, indent: { left: 720 }, children: runs(b.text) });
+    case 'label': return new Paragraph({ alignment: j, spacing: { line: DOUBLE }, indent: { firstLine: 720 }, children: [run(b.label + ': ', true), ...runs(b.text)] });
+    case 'formula': return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: DOUBLE }, children: runs(b.text, true) });
+    case 'ref': return new Paragraph({ alignment: L, spacing: { line: DOUBLE }, indent: { left: 720, hanging: 720 }, children: runs(b.text) });
+    default: return new Paragraph({ alignment: j, spacing: { line: DOUBLE }, indent: { firstLine: 720 }, children: runs(b.text) });
   }
 }
 
