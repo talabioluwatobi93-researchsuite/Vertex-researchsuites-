@@ -48,9 +48,16 @@ export async function POST(req: NextRequest) {
     const fp = typeof body.fingerprint === 'string' && body.fingerprint ? body.fingerprint.slice(0, 300) : sessionId
     const ref = createHash('sha256').update(user.id + '|' + fp).digest('hex').slice(0, 20) + ':' + minutes
 
+    let freeElig = false
+    if (engine === 'voice_global' && minutes <= 2) {
+      const { data: fj } = await db.from('feature_jobs').select('id').eq('user_id', user.id).eq('feature', engine).eq('job_ref', ref).eq('status', 'open').eq('amount', 0).gt('deadline_at', new Date().toISOString()).limit(1).maybeSingle()
+      const { data: fu } = await db.from('free_uses').select('user_id').eq('user_id', user.id).eq('feature', engine).maybeSingle()
+      freeElig = !!fj || !fu
+    }
+
     if (action === 'quote') {
       const { data: open } = await db.from('feature_jobs').select('id').eq('user_id', user.id).eq('feature', engine).eq('job_ref', ref).eq('status', 'open').gt('deadline_at', new Date().toISOString()).limit(1).maybeSingle()
-      return NextResponse.json({ ok: true, minutes, rate, amount, retry: !!open })
+      return NextResponse.json({ ok: true, minutes, rate, amount: freeElig ? 0 : amount, free_use: freeElig, retry: !!open })
     }
 
     const { data: r, error: re } = await db.rpc('voice_start_job', {
@@ -68,7 +75,7 @@ export async function POST(req: NextRequest) {
       const { error: ue } = await db.from('voice_transcription_sessions').update({ job_id: r.job_id }).eq('id', sessionId).eq('user_id', user.id)
       if (ue) return NextResponse.json({ error: 'Your payment was recorded but could not be linked. Please try again. You will not be charged twice.' }, { status: 500 })
     }
-    return NextResponse.json({ ok: true, minutes, amount, resumed: !!r.resumed })
+    return NextResponse.json({ ok: true, minutes, amount: r.free_use ? 0 : amount, free_use: !!r.free_use, resumed: !!r.resumed })
   } catch (e: any) {
     console.error('voice charge failed:', e)
     return NextResponse.json({ error: 'Could not process payment. Please try again.' }, { status: 500 })

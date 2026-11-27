@@ -70,6 +70,7 @@ export default function VoiceTranscription() {
   const [audioUrl, setAudioUrl] = useState("");
   const [transcribingUrl, setTranscribingUrl] = useState(false);
   const [sessionId, setSessionId] = useState("");
+  const [freeUse, setFreeUse] = useState(false);
   const [processingMsg, setProcessingMsg] = useState("");
 
   const [transcript, setTranscript] = useState("");
@@ -100,7 +101,7 @@ export default function VoiceTranscription() {
   }, []);
 
   // ---- African languages (Intron). First version: one clip of up to 2 minutes. ----
-  const INTRON_MAX_AUDIO_SECONDS = 180;
+  const INTRON_MAX_AUDIO_SECONDS = 300;
   const GLOBAL_MAX_AUDIO_SECONDS = 300;
   const INTRON_MAX_FILE_BYTES = 50 * 1024 * 1024;
   const INTRON_ALLOWED_EXT = ["flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "opus", "wav", "webm", "aac", "aif", "aiff", "amr", "3gp", "3ga", "wma"];
@@ -141,12 +142,18 @@ export default function VoiceTranscription() {
           body: JSON.stringify({ sessionId: sid, engine, action, fingerprint }),
         });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || "Could not process the charge. Please try again.");
+        if (!r.ok) throw new Error(d.error || "Could not process the charge. Please try again."); setFreeUse(!!d.free_use);
         return d;
       };
       const q = await call("quote");
       if (q.free) return;
       if (q.retry) {
+        await call("charge");
+        return;
+      }
+      if (q.free_use) {
+        const okFree = window.confirm("Your first transcription of up to 2 minutes is free (global languages). It includes the transcript only, not interpretive notes. Press OK to continue.");
+        if (!okFree) throw new Error("Cancelled. You were not charged.");
         await call("charge");
         return;
       }
@@ -204,7 +211,7 @@ export default function VoiceTranscription() {
         throw new Error("We could not read the length of this audio file. Please try another file (mp3, m4a or wav).");
       }
       if (probeData.durationSeconds > INTRON_MAX_AUDIO_SECONDS) {
-        throw new Error("This recording is longer than 3 minutes. Please cut it into shorter files. Cut at a pause and repeat about 15 seconds at the start of the next file.");
+        throw new Error("This recording is longer than 5 minutes. Please cut it into shorter files. Cut at a pause and repeat about 15 seconds at the start of the next file.");
       }
 
       await voiceCharge(session.id, "voice_african", intronFile.name + "|" + intronFile.size);
@@ -556,7 +563,7 @@ export default function VoiceTranscription() {
       const res = await fetch("/api/voice-transcription/interpret", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: applyNames(transcript, speakerNames) }),
+        body: JSON.stringify({ transcript: applyNames(transcript, speakerNames), sessionId }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || data.notes === undefined || data.notes === null) {
@@ -659,7 +666,7 @@ export default function VoiceTranscription() {
               style={{ display: "none" }}
             />
           </label>
-          <p style={{ color: "#888888", fontSize: 12, marginTop: 6, marginBottom: 12 }}>Up to 3 minutes per upload. Need more minutes? Do not worry, a bigger upgrade is coming soon.</p>
+          <p style={{ color: "#888888", fontSize: 12, marginTop: 6, marginBottom: 12 }}>Up to 5 minutes per upload. Need more minutes? Do not worry, a bigger upgrade is coming soon.</p>
           <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: "6px" }}>Language spoken</label>
           <select
             value={intronLanguage}
@@ -729,7 +736,7 @@ export default function VoiceTranscription() {
               setFile(selected)
             }} style={{ display: "none" }} />
           </label>
-          <p style={{ color: "#888888", fontSize: 12, marginTop: 6, marginBottom: 12 }}>Up to 5 minutes per upload. Need more minutes? Do not worry, a bigger upgrade is coming soon.</p>
+          <p style={{ color: "#888888", fontSize: 12, marginTop: 6, marginBottom: 12 }}>Up to 5 minutes per upload. Your first 2 minutes of global-language transcription are free (transcript only). Need more minutes? Do not worry, a bigger upgrade is coming soon.</p>
             <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: "6px" }}>Audio language</label>
             <select value={language} onChange={(e) => setLanguage(e.target.value)} style={{ width: "100%", padding: "10px 12px", fontSize: "14px", borderRadius: "10px", border: "1px solid #CCCCCC", color: "#333333", marginBottom: "12px" }}>
                 <option value="auto">Auto-detect</option>
@@ -778,9 +785,9 @@ export default function VoiceTranscription() {
           <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} style={{ width: "100%", minHeight: "260px", padding: "12px 14px", borderRadius: "10px", border: "1px solid #DDDDDD", fontSize: "14px", color: DARK, lineHeight: 1.6, boxSizing: "border-box" as const, marginBottom: "16px" }} />
           <button type="button" onClick={() => downloadWordFile("transcript-" + downloadStamp() + ".docx", applyNames(transcript, speakerNames), "transcript")} disabled={!transcript.trim()} style={{ width: "100%", backgroundColor: "#FFFFFF", color: DARK, border: "1px solid " + BORDER, borderRadius: "10px", padding: "10px", fontSize: "13px", fontWeight: 600, cursor: "pointer", marginBottom: "12px" }}>Download transcript (Word)</button>
           {errorMsg && <p style={{ color: "#C0392B", fontSize: 13, marginBottom: "12px" }}>{errorMsg}</p>}
-          <button onClick={handleGenerateNotes} disabled={generatingNotes || !transcript.trim()} style={{ width: "100%", backgroundColor: GOLD, color: DARK, border: "none", borderRadius: "10px", padding: "14px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
+          {freeUse && (<p style={{ color: "#888888", fontSize: 12 }}>Free transcription includes the transcript only. Interpretive notes are part of paid transcription.</p>)}{!freeUse && (<button onClick={handleGenerateNotes} disabled={generatingNotes || !transcript.trim()} style={{ width: "100%", backgroundColor: GOLD, color: DARK, border: "none", borderRadius: "10px", padding: "14px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
             {generatingNotes ? "Generating interpretive notes..." : "Generate Interpretive Notes"}
-          </button>
+          </button>)}
         </div>
       )}
 
