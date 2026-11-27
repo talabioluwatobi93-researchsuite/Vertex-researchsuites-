@@ -38,6 +38,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
   const manual = MANUALS[pathname || ""] ? "/manuals/" + MANUALS[pathname || ""] : null;
   const [price, setPrice] = useState<number | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
+  const [freeAvail, setFreeAvail] = useState(false);
   const [error, setError] = useState("");
   const [rateRows, setRateRows] = useState<{ label: string; price: number }[] | null>(null);
 
@@ -69,6 +70,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
         if (!active) return;
         setPrice(Number(p?.price ?? 0));
         setBalance(Number(w?.balance ?? 0));
+          if (featureKey === "research_topics") { try { const { data: fa } = await supabase.rpc("free_use_available", { p_feature: featureKey }); if (active) setFreeAvail(fa === true); } catch {} }
       } catch {
         if (active) setError("Could not load pricing. Please refresh.");
       }
@@ -100,7 +102,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
         return;
       }
       const jid = d.job_id;
-      if (Number(price) > 0) alert("Purchase successful. Please visit the Purchase History feature to access your receipt.");
+      if (Number(price) > 0 && !d.free_use) alert("Purchase successful. Please visit the Purchase History feature to access your receipt.");
       router.replace(jid ? nextHref + "?job=" + encodeURIComponent(String(jid)) : nextHref);
     } catch {
       setError("Something went wrong. Please try again.");
@@ -109,7 +111,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
   }
 
   const ready = price !== null && balance !== null && (!rates || rateRows !== null);
-  const enough = ready && (price === 0 || (balance as number) >= (price as number));
+  const enough = ready && (freeAvail || price === 0 || (balance as number) >= (price as number));
 
   return (
     <div style={{ backgroundColor: "#F9F9F9", minHeight: "100vh", padding: 20 }}>
@@ -139,7 +141,9 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
 
           {error ? <p style={{ color: "#C0392B", fontSize: 14, marginTop: 12 }}>{error}</p> : null}
 
-          {ready && !enough ? (
+          {ready && freeAvail ? (<p style={{ color: DARK, fontSize: 14, fontWeight: 600, marginTop: 12 }}>Your first proposal is free. Tap Accept and continue.</p>) : null}
+
+              {ready && !enough ? (
             <p style={{ color: "#C0392B", fontSize: 14, marginTop: 12 }}>
               Your balance is not enough. <Link href="/dashboard" style={{ color: DARK, fontWeight: 600 }}>Go to dashboard to top up</Link>
             </p>
