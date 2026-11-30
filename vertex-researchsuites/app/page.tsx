@@ -55,7 +55,7 @@ export default function Home() {
           <Link href="/privacy" style={{ color: GOLD }}>Privacy Policy</Link>.
         </p>
         <p style={{ color: "#cfd8e6", fontSize: 13, margin: "0 0 14px" }}>
-          Best used on desktops &amp; laptops, and compatible with all devices. On mobile phones, please switch to the desktop site for a better experience.
+          Works on any phone, tablet or laptop. Every student gets the same premium quality and standard results on any device.
         </p>
         <Link href="/login" style={{ color: "#cfd8e6", fontSize: 14 }}>Already have an account? Login</Link>
         <div style={{ marginTop: 10 }}>
@@ -93,12 +93,13 @@ export default function Home() {
         <div style={{ ...BOX, marginTop: 24 }}>
           <h2 style={H2}>Academic Review</h2>
           <p style={{ color: "#cfd8e6", fontSize: 12, textAlign: "center", margin: "0 0 8px" }}>Personal review by Prof. R. M. Adisa</p>
-          <p style={{ color: "#e6ecf5", fontSize: 14, lineHeight: 1.6, fontStyle: "italic", margin: 0 }}>
+          <p style={{ color: "#e6ecf5", fontSize: 16, lineHeight: 1.7, fontStyle: "italic", margin: 0 }}>
             “Having personally used Vertex Researchsuite software and explored its various features, I am impressed by its functionality, user-friendliness and suitability for academic and professional research.”
           </p>
           <p style={{ color: GOLD, fontSize: 12, fontWeight: 700, margin: "8px 0 0" }}>
             Prof. R. M. Adisa, Head of Department, Mass Communication, University of Ilorin, Nigeria
           </p>
+          <Link href="/academic-review" style={{ display: "block", border: "2px solid " + GOLD, color: GOLD, fontWeight: 700, padding: "12px", borderRadius: 10, textAlign: "center", textDecoration: "none", marginTop: 14 }}>Read Full Academic Review →</Link>
         </div>
 
         {/* 7. LEARNING CENTRE */}
@@ -129,6 +130,8 @@ export default function Home() {
           <p style={{ margin: "0 0 4px 0" }}>Powered by Google, Amazon Web Services (AWS) and Paystack.</p>
           <p style={{ margin: 0 }}>Vertex ResearchSuite is a product of Vertex Data Labs, a Nigerian software business registered with the Corporate Affairs Commission (CAC). Registration No. 9986884.</p>
           <p style={{ margin: "4px 0 0" }}>Need help? Email <a href="mailto:support@vertex-researchsuite.com" style={{ color: "inherit" }}>support@vertex-researchsuite.com</a></p>
+          <p style={{ margin: "4px 0 0" }}>or chat on WhatsApp: <a href="https://wa.me/2348055339926?text=Hello%2C%20I%20need%20help%20with%20Vertex%20ResearchSuite" style={{ color: "inherit" }}>0805 533 9926</a></p>
+          <p style={{ margin: "4px 0 0" }}>Support hours: Mon-Sat, 9am-6pm (WAT)</p>
           <p style={{ margin: "4px 0 0" }}>The statistical engine, formulas, note-taking tools and other features in Vertex ResearchSuite are designed specifically for Vertex ResearchSuite.</p>
         </div>
 
