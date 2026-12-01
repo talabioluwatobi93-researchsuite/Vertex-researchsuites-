@@ -55,7 +55,7 @@ export default function Home() {
           <Link href="/privacy" style={{ color: GOLD }}>Privacy Policy</Link>.
         </p>
         <p style={{ color: "#cfd8e6", fontSize: 13, margin: "0 0 14px" }}>
-          Works on any phone, tablet or laptop. Every student gets the same premium quality and standard results on any device.
+          Works on any phone, tablet or laptop. Every user, whether a student, researcher, NGO or organisation, gets the same premium quality and standard results on any device.
         </p>
         <Link href="/login" style={{ color: "#cfd8e6", fontSize: 14 }}>Already have an account? Login</Link>
         <div style={{ marginTop: 10 }}>
