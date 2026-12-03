@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: err.message || 'Step 3b batch failed' }, { status: 500 })
       }
 
-      return NextResponse.json({ ...batchResult, totalBatches, batchIndex: idx })
+      return NextResponse.json(cleanPText({ ...batchResult, totalBatches, batchIndex: idx }))
     }
 
     if (phase === 'finalize') {
@@ -160,14 +160,32 @@ export async function POST(req: NextRequest) {
 
       await supabase
         .from('quantitative_analysis_sessions')
-        .update({ interpretation: final.interpretation, discussion: final.discussion, table_interpretations: final.tableInterpretations || {} })
+        .update(cleanPText({ interpretation: final.interpretation, discussion: final.discussion, table_interpretations: final.tableInterpretations || {} }))
         .eq('id', sessionId)
 
-      return NextResponse.json(final)
+      return NextResponse.json(cleanPText(final))
     }
 
     return NextResponse.json({ error: 'Unknown phase: ' + phase }, { status: 400 })
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Interpretation failed' }, { status: 500 })
   }
+}
+
+// Safety net: a p-value can never be reported as zero. Works on any text.
+function cleanPText(v: any): any {
+  const Z = "(?:0(?:\\.0+)?|\\.0+)(?!\\.?\\d)";
+  if (typeof v === "string") {
+    return v
+      .replace(new RegExp("\\b(p[\\s-]*values?)\\s+of\\s+" + Z, "gi"), "$1 of less than .001")
+      .replace(new RegExp("\\b(p[\\s-]*values?)\\s*=\\s*" + Z, "gi"), "$1 < .001")
+      .replace(new RegExp("\\b([pP])\\s*=\\s*" + Z, "g"), "$1 < .001");
+  }
+  if (Array.isArray(v)) return v.map(cleanPText);
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) {
+    const o: any = {};
+    for (const k of Object.keys(v)) o[k] = cleanPText(v[k]);
+    return o;
+  }
+  return v;
 }
