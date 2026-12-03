@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { supabase } from "../../lib/supabase";
+import QRCode from "qrcode";
 
 const GOLD = "#D4AF37";
 const card: CSSProperties = { background: "#fff", borderRadius: 16, padding: 20, marginBottom: 16, border: "1px solid #EEEEEE" };
@@ -61,6 +62,38 @@ export default function ReferralsPage() {
   const min = st ? Number(st.min_withdrawal) : 0;
   const canWd = !!st && !!st.withdrawals_open && avail > 0 && avail >= min;
 
+  async function downloadFlyer() {
+    if (!code) return;
+    setErr(""); setMsg("Preparing your flyer...");
+    try {
+      const loadImg = (src: string) => new Promise<HTMLImageElement>((ok, bad) => {
+        const im = new Image();
+        im.onload = () => ok(im);
+        im.onerror = () => bad(new Error("image"));
+        im.src = src;
+      });
+      const bg = await loadImg("/referral-flyer.png");
+      const cv = document.createElement("canvas");
+      cv.width = bg.naturalWidth; cv.height = bg.naturalHeight;
+      const g = cv.getContext("2d");
+      if (!g) throw new Error("canvas");
+      g.drawImage(bg, 0, 0);
+      const k = cv.width / 1024;
+      const target = "https://www.vertex-researchsuite.com/signup?ref=" + encodeURIComponent(code);
+      const qrUrl = await QRCode.toDataURL(target, { margin: 1, width: Math.round(176 * k), errorCorrectionLevel: "M" });
+      const qr = await loadImg(qrUrl);
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(46 * k, 1232 * k, 192 * k, 182 * k);
+      g.drawImage(qr, 54 * k, 1235 * k, 176 * k, 176 * k);
+      const a = document.createElement("a");
+      a.href = cv.toDataURL("image/png");
+      a.download = "vertex-referral-flyer.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setMsg("Flyer saved. Check your downloads.");
+    } catch (e) {
+      setMsg(""); setErr("Could not make the flyer. Please try again.");
+    }
+  }
   async function copy() {
     try { await navigator.clipboard.writeText(link); setMsg("Link copied."); } catch { setMsg("Press and hold the link to copy it."); }
   }
@@ -95,6 +128,7 @@ export default function ReferralsPage() {
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={copy} disabled={!link} style={btn}>Copy link</button>
             <a href={"https://wa.me/?text=" + encodeURIComponent("Join me on Vertex ResearchSuite: " + link)} target="_blank" rel="noopener noreferrer" style={{ ...btn, textDecoration: "none", background: "#EEEEEE" }}>Share on WhatsApp</a>
+          <button onClick={downloadFlyer} disabled={!code} style={{ ...btn, marginLeft: 8 }}>Download my flyer</button>
           </div>
           <p style={{ color: "#8a6d00", fontSize: 13 }}>
             You earn {pct}% of the first deposit of each person who registers with your link. This is a one-time reward per person. Payouts are made monthly. Rewards can be cancelled for self-referral or fraud.
