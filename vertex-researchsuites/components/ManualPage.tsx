@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ManualVideos from "./ManualVideos";
 import { MANUALS_LIST } from "../lib/manuals";
 import type { Block, ManualContent } from "../lib/manuals";
 
@@ -60,6 +61,7 @@ export default function ManualPage({ slug, content }: { slug: string; content: M
         <h1 style={{ fontSize: 28, margin: "16px 0 8px", color: "#ffffff" }}>{m.label}: User Manual</h1>
         <p style={{ lineHeight: 1.7, color: "#cfd8e6" }}>{content.intro}</p>
         {content.fee ? <p>Fee: <strong style={{ color: GOLD }}>{content.fee}</strong></p> : null}
+        <ManualVideos slug={slug} />
         <a href={"/manuals/" + m.pdf} download style={{ display: "inline-block", background: GOLD, color: "#0b1220", fontWeight: 700, padding: "10px 16px", borderRadius: 8, textDecoration: "none", margin: "8px 0 4px" }}>Download PDF Copy</a>
         {content.blocks.map(renderBlock)}
         <p style={{ marginTop: 36, fontSize: 13, color: "#8a97ab", textAlign: "center", lineHeight: 1.6 }}>
