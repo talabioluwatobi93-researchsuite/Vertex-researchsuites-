@@ -25,7 +25,7 @@ export default function ManualsIndex() {
             <h2 style={{ fontSize: 18, margin: "0 0 6px", color: "#ffffff" }}>{m.label}</h2>
             <p style={{ margin: "0 0 12px", color: "#cfd8e6", lineHeight: 1.6 }}>{m.blurb}</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {m.hasPage ? <Link href={"/manuals/" + m.slug} style={{ background: GOLD, color: "#0b1220", fontWeight: 700, padding: "8px 14px", borderRadius: 8, textDecoration: "none" }}>Read the steps</Link> : null}
+              {m.hasPage ? <Link href={"/manuals/" + m.slug} style={{ background: GOLD, color: "#0b1220", fontWeight: 700, padding: "8px 14px", borderRadius: 8, textDecoration: "none" }}>See the steps</Link> : null}
               <a href={"/manuals/" + m.pdf} style={{ border: "1px solid " + GOLD, color: GOLD, padding: "8px 14px", borderRadius: 8, textDecoration: "none" }}>Download PDF</a>
             </div>
           </div>
