@@ -169,6 +169,27 @@ export function fallbackInterpretation(table: any): string {
   return fixFormat('The results in this table are summarised directly from the table values. ' + body)
 }
 
+function requiredNumberProblems(text: any, table: any): string[] {
+  const out: string[] = []
+  try {
+    const t = String(text == null ? '' : text)
+    const hs: string[] = Array.isArray(table && table.headers)
+      ? table.headers.map((h: any) => String(h == null ? '' : h).trim().toLowerCase())
+      : []
+    const has = (x: string) => hs.indexOf(x) >= 0
+    const hasP = /\bp\s*(=|<|>|≤|≥)|p-?\s?value/i.test(t)
+    if (has('t') && has('df') && has('p')) {
+      if (!/\bt\s*(\(\s*\d+(\.\d+)?\s*\))?\s*=\s*[-−–]?\s*\.?\d/i.test(t)) out.push('paired t-test: must state the t value, for example t(24) = 2.31')
+      if (!/\bt\s*\(\s*\d|\bdf\s*=|degrees of freedom/i.test(t)) out.push('paired t-test: must state the degrees of freedom')
+      if (!hasP) out.push('paired t-test: must state the p value')
+    } else if (has('w') && has('z') && has('p')) {
+      if (!/\bz\s*=\s*[-−–]?\s*\.?\d/i.test(t)) out.push('Wilcoxon: must state the Z value, for example Z = -2.10')
+      if (!hasP) out.push('Wilcoxon: must state the p value')
+    }
+  } catch (e) {}
+  return out
+}
+
 export function checkBatch(
   tables: any[],
   interps: Record<string, string>
@@ -189,7 +210,7 @@ export function checkBatch(
     }
     used[key] = true
     const fixed = fixFormat(interps[key])
-    const problems = checkInterpretation(fixed, tb)
+    const problems = checkInterpretation(fixed, tb).concat(requiredNumberProblems(fixed, tb))
     if (problems.length) failed.push({ title, problems })
     else cleaned[title] = fixed
   })
