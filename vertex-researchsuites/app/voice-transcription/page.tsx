@@ -152,7 +152,7 @@ export default function VoiceTranscription() {
         return;
       }
       if (q.free_use) {
-        const okFree = window.confirm("Your first transcription of up to 2 minutes is free (global languages). It includes the transcript only, not interpretive notes. Press OK to continue.");
+        const okFree = window.confirm("Your first transcription of up to 5 minutes is free (global languages). It includes the transcript only, not interpretive notes. Press OK to continue.");
         if (!okFree) throw new Error("Cancelled. You were not charged.");
         await call("charge");
         return;
@@ -736,7 +736,7 @@ export default function VoiceTranscription() {
               setFile(selected)
             }} style={{ display: "none" }} />
           </label>
-          <p style={{ color: "#888888", fontSize: 12, marginTop: 6, marginBottom: 12 }}>Up to 5 minutes per upload. Your first 2 minutes of global-language transcription are free (transcript only). Need more minutes? Do not worry, a bigger upgrade is coming soon.</p>
+          <p style={{ color: "#888888", fontSize: 12, marginTop: 6, marginBottom: 12 }}>Up to 5 minutes per upload. Your first global-language upload of up to 5 minutes is free (transcript only). Need more minutes? Do not worry, a bigger upgrade is coming soon.</p>
             <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#333333", marginBottom: "6px" }}>Audio language</label>
             <select value={language} onChange={(e) => setLanguage(e.target.value)} style={{ width: "100%", padding: "10px 12px", fontSize: "14px", borderRadius: "10px", border: "1px solid #CCCCCC", color: "#333333", marginBottom: "12px" }}>
                 <option value="auto">Auto-detect</option>

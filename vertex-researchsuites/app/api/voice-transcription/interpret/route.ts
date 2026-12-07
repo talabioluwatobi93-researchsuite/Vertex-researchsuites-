@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       const { data: job } = await db.from('feature_jobs').select('amount').eq('id', ses.job_id).maybeSingle();
       if (!job) return NextResponse.json({ error: 'Session not found.' }, { status: 404 });
       if (!(Number(job.amount) > 0)) {
-        return NextResponse.json({ error: 'Interpretive notes are not included in the free 2-minute transcription.' }, { status: 403 });
+        return NextResponse.json({ error: 'Interpretive notes are not included in the free 5-minute transcription.' }, { status: 403 });
       }
 
     const prompt = `You are an experienced qualitative research analyst. Below is a raw interview transcript. Produce detailed interpretive notes for academic qualitative analysis. Identify:

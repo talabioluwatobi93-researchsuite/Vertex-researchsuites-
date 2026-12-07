@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     const ref = createHash('sha256').update(user.id + '|' + fp).digest('hex').slice(0, 20) + ':' + minutes
 
     let freeElig = false
-    if (engine === 'voice_global' && minutes <= 2) {
+    if (engine === 'voice_global' && minutes <= 5) {
       const { data: fj } = await db.from('feature_jobs').select('id').eq('user_id', user.id).eq('feature', engine).eq('job_ref', ref).eq('status', 'open').eq('amount', 0).gt('deadline_at', new Date().toISOString()).limit(1).maybeSingle()
       const { data: fu } = await db.from('free_uses').select('user_id').eq('user_id', user.id).eq('feature', engine).maybeSingle()
       freeElig = !!fj || !fu
