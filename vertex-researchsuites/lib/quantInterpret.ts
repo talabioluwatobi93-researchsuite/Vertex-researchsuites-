@@ -1,5 +1,6 @@
 import { factsForTables } from './quantFacts'
 import { callQuantInterpretChain } from '@/lib/openrouter'
+import { checkBatch, fallbackInterpretation, titleOf } from '@/lib/quantNumberCheck'
 
 function deriveScaleLabels(constructs: any[]): Record<string, any> {
   const scaleInfo: Record<string, any> = {}
@@ -355,6 +356,9 @@ K. Do not comment on the limits of the scale, such as a maximum equal to the top
 L. A model or ANOVA paragraph covers the model only (F, df, p, R-squared). Report predictor B values only with the coefficients table. Whenever a supplied table shows R, R-squared, Adjusted R-squared or R-squared change, the interpretation of that table must state those values exactly as printed in the table.
 M. In a coefficients paragraph, write t(df) only if the residual df is shown in a table supplied in this batch. Otherwise write t = value with no brackets. Never write t(?) or any placeholder in place of a number.
 
+N. NUMBER FORMAT: Write r, R-squared, Adjusted R-squared and p without a leading zero (.369, not 0.369; p = .018). Other statistics keep their zero as printed in the table.
+O. NO REPEATS: Never repeat a sentence, or the same figures, within one interpretation. Each sentence must add new information.
+
 GUARDRAILS (do not skip):
 4. Do not treat significance alone as the full picture. Where significant but effect size is small, or p is borderline (0.045-0.050), note this nuance rather than an unqualified framing.
 5. Only interpret tables actually provided in this batch. Never invent a result not present.
@@ -398,7 +402,8 @@ Respond ONLY with valid JSON, no preamble, no markdown fences:
     if (ti?.table_title) tableInterpretations[ti.table_title] = ti.interpretation || ''
   })
 
-  return { tableInterpretations, hypothesisTesting: findings.hypothesis_testing || [] }
+  const checkedInterps = await checkAndRepair(tablesBatch, tableInterpretations, prompt3bBatch)
+  return { tableInterpretations: checkedInterps, hypothesisTesting: findings.hypothesis_testing || [] }
 }
 
 export function finalizeInterpretation(
@@ -481,3 +486,50 @@ Respond ONLY with valid JSON, no preamble, no markdown fences:
 }
 
 // PHASE7D: moderation interaction-step and simple-slopes table titles added to the prompt lists
+
+// ===== Number check: reject bad interpretations, retry once, then plain fallback =====
+async function checkAndRepair(
+  tablesBatch: any[],
+  interps: Record<string, string>,
+  basePrompt: string
+): Promise<Record<string, string>> {
+  try {
+    const first = checkBatch(tablesBatch, interps)
+    const result: Record<string, string> = { ...first.cleaned }
+    if (!first.failed.length) return result
+    first.failed.forEach((f) => console.warn('[quant-check] rejected: ' + f.title + ' | ' + f.problems.join('; ')))
+    const failedTitles = first.failed.map((f) => f.title)
+    const failedTables = tablesBatch.filter((t) => failedTitles.indexOf(titleOf(t)) >= 0)
+    const issues = first.failed.map((f) => '- ' + f.title + ': ' + f.problems.join('; ')).join('\n')
+    let retried: Record<string, string> = {}
+    try {
+      const retryPrompt =
+        basePrompt +
+        '\n\nCORRECTION REQUIRED. Your earlier interpretations for the tables below were rejected by a number check:\n' +
+        issues +
+        '\nRewrite ONLY these tables. Use only numbers printed in each table, state its key statistics, use no placeholders and no vague wording. Return the same JSON format containing only these table_title values.'
+      const r = await callQuantInterpretChain(retryPrompt)
+      const p = JSON.parse(stripFences(r.content))
+      ;((p && p.quantitative_hypothesis_findings && p.quantitative_hypothesis_findings.table_interpretations) || []).forEach((ti: any) => {
+        if (ti && ti.table_title) retried[ti.table_title] = ti.interpretation || ''
+      })
+    } catch (e) {
+      console.warn('[quant-check] retry failed, using fallback')
+    }
+    const second = checkBatch(failedTables, retried)
+    Object.keys(second.cleaned).forEach((k) => {
+      result[k] = second.cleaned[k]
+    })
+    failedTables.forEach((t) => {
+      const title = titleOf(t)
+      if (result[title] === undefined) {
+        console.warn('[quant-check] fallback used: ' + title)
+        result[title] = fallbackInterpretation(t)
+      }
+    })
+    return result
+  } catch (e) {
+    console.warn('[quant-check] check crashed, interpretations left unchanged')
+    return interps
+  }
+}

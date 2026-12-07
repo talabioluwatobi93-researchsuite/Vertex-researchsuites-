@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
         const nI = (dtxt.match(/\(Insufficient[^)]*\):/g) || []).length
         const nT = nS + nR + nI
         if (nT > 0) {
-          final.discussion = String(final.discussion || '') + '\nSummary of Findings\nOf ' + nT + ' hypotheses tested: ' + nS + ' supported, ' + nR + ' rejected, ' + nI + ' with insufficient data.\n'
+          final.discussion = String(final.discussion || '') + '\nSummary of Findings\nOf ' + nT + (nT === 1 ? ' hypothesis tested: ' : ' hypotheses tested: ') + nS + ' supported, ' + nR + ' rejected, ' + nI + ' with insufficient data.\n'
         }
       } catch (e) {
         console.error('Summary of findings failed:', e)
