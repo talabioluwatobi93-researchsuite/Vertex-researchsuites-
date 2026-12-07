@@ -12,7 +12,7 @@ const FAQ_ITEMS = [
   { q: "Are the analysis features trying to replace human analysts?", a: "No. Vertex does not replace analysts or your supervisor. It makes routine analysis faster, easier and clearer for everyone, so you can spend your time understanding and writing up your results. We are adding how-to videos to guide you through each feature step by step." },
   { q: "How do I add money to my wallet, and what is the minimum?", a: "Open your wallet, tap Top Up and pay with Paystack. The minimum deposit is ₦500." },
   { q: "Where do I find my receipt?", a: "After a purchase, open Purchase History to view or download your receipt." },
-  { q: "How does Voice Transcription work, and how long can an upload be?", a: "Upload one audio file at a time. African languages: up to 3 minutes per upload. Global languages: up to 5 minutes per upload. A bigger upgrade is coming soon." },
+  { q: "How does Voice Transcription work, and how long can an upload be?", a: "Upload one audio file at a time. African languages: up to 5 minutes per upload. Global languages: up to 5 minutes per upload. Your first global-language transcription of up to 5 minutes is free (transcript only). A bigger upgrade is coming soon." },
   { q: "Will I be able to upload longer audio?", a: "Yes. Longer uploads are in development by our tech team, and we will announce them as soon as they are ready." },
   { q: "Do I earn from the people my referrals refer?", a: "No. You earn only on deposits made by people you referred directly. To get your personal link, open the Referral feature in your account." },
 ];
@@ -23,7 +23,7 @@ const FEATURES = [
   { name: "Quantitative Data Cleaning", desc: "Turn word answers like 'Strongly Agree' into numbers, with a codebook." },
   { name: "Quantitative Data Analysis", desc: "13 types of analysis with tables, charts, interpretation, Chapter 5 and defense prep." },
   { name: "Qualitative Data Analysis", desc: "Themes, a codebook and an inter-coder reliability result from your transcript." },
-  { name: "Voice Transcription & Analysis", desc: "Transcripts for African and global languages, with code-switching and speaker labels where available." },
+  { name: "Voice Transcription & Analysis", desc: "Transcripts for African and global languages, with code-switching and speaker labels where available. Your first global-language transcription of up to 5 minutes is free (transcript only)." },
   { name: "Restyle Your Report", desc: "Upload a Word report and get it back in your chosen citation style." },
 ];
 
