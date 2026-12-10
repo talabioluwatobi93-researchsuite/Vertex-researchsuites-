@@ -8,7 +8,7 @@ async function buildChartImage(
   heightPx: number = 300
 ): Promise<Paragraph | null> {
   try {
-    const url = `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(chartConfig))}&w=${widthPx}&h=${heightPx}&backgroundColor=white`;
+    const url = `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(chartConfig))}&w=${widthPx}&h=${heightPx}&backgroundColor=white&version=3`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const arrayBuffer = await res.arrayBuffer();
