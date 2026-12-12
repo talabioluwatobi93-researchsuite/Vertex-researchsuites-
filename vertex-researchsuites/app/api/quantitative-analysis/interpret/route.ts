@@ -1,4 +1,5 @@
 import { requireSessionAccess } from '@/lib/sessionAuth'
+import { getLockInfo } from '@/lib/vaultLock'
 export const maxDuration = 60
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -20,7 +21,7 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
-    const { sessionId, phase, batchIndex, resultTables, tableInterpretations, hypothesisTesting } = await req.json()
+    let { sessionId, phase, batchIndex, resultTables, tableInterpretations, hypothesisTesting } = await req.json()
     const own1 = await requireSessionAccess(req, sessionId, 'quantitative_analysis_sessions')
     if (!own1.ok) return NextResponse.json({ error: own1.error }, { status: own1.status })
     if (!sessionId) {
@@ -36,6 +37,48 @@ export async function POST(req: NextRequest) {
       .eq('id', sessionId)
       .single()
 
+    let lockedItemId: string | null = null
+    let lockedPayload: any = null
+    if (session && !error) {
+      const lock = await getLockInfo(supabase, session.user_id, sessionId)
+      if (!lock.ok) {
+        return NextResponse.json({ error: 'Please try again in a moment.' }, { status: 503 })
+      }
+      if (lock.locked) {
+        const { data: pRow, error: pErr } = await supabase
+          .from('vault_payloads')
+          .select('payload')
+          .eq('item_id', lock.itemId)
+          .eq('user_id', session.user_id)
+          .single()
+        if (pErr || !pRow?.payload?.results) {
+          return NextResponse.json({ error: 'Sealed results unavailable. Please try again.' }, { status: 500 })
+        }
+        lockedItemId = lock.itemId
+        lockedPayload = pRow.payload
+        session.results = lockedPayload.results
+        if (lockedPayload.interpretation) {
+          return NextResponse.json({ locked: true, done: true })
+        }
+        if (phase === '3b' || phase === 'finalize') {
+          const t3a = lockedPayload.t3a || {}
+          resultTables = Object.keys(t3a).sort((x, y) => Number(x) - Number(y)).flatMap((k) => t3a[k] || [])
+        }
+        if (phase === 'finalize') {
+          const t3b = lockedPayload.t3b || {}
+          const ks = Object.keys(t3b).sort((x, y) => Number(x) - Number(y))
+          tableInterpretations = ks.reduce((acc: any, k) => ({ ...acc, ...(t3b[k].tableInterpretations || {}) }), {})
+          hypothesisTesting = ks.flatMap((k) => t3b[k].hypothesisTesting || [])
+        }
+      }
+    }
+    const saveLocked = async () => {
+      const { error: wErr } = await supabase
+        .from('vault_payloads')
+        .update({ payload: lockedPayload })
+        .eq('item_id', lockedItemId as string)
+      return !wErr
+    }
     if (error || !session || !session.results) {
       return NextResponse.json({ error: 'Results not found. Run calculation first.' }, { status: 404 })
     }
@@ -88,6 +131,14 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: err.message || 'Step 3a batch failed' }, { status: 500 })
       }
 
+      if (lockedItemId) {
+        lockedPayload.t3a = { ...(lockedPayload.t3a || {}), [String(idx)]: tables || [] }
+        if (!(await saveLocked())) {
+          return NextResponse.json({ error: 'Could not save progress. Please retry.' }, { status: 500 })
+        }
+        const tableCount = Object.values(lockedPayload.t3a).reduce((n: number, v: any) => n + (v?.length || 0), 0)
+        return NextResponse.json({ locked: true, totalBatches: batches.length, batchIndex: idx, tableCount })
+      }
       return NextResponse.json({ tables, totalBatches: batches.length, batchIndex: idx })
     }
 
@@ -117,6 +168,19 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: err.message || 'Step 3b batch failed' }, { status: 500 })
       }
 
+      if (lockedItemId) {
+        lockedPayload.t3b = {
+          ...(lockedPayload.t3b || {}),
+          [String(idx)]: {
+            tableInterpretations: batchResult.tableInterpretations || {},
+            hypothesisTesting: batchResult.hypothesisTesting || [],
+          },
+        }
+        if (!(await saveLocked())) {
+          return NextResponse.json({ error: 'Could not save progress. Please retry.' }, { status: 500 })
+        }
+        return NextResponse.json({ locked: true, totalBatches, batchIndex: idx })
+      }
       return NextResponse.json(cleanPText({ ...batchResult, totalBatches, batchIndex: idx }))
     }
 
@@ -158,6 +222,22 @@ export async function POST(req: NextRequest) {
         console.error('Related literature failed:', e)
       }
 
+      if (lockedItemId) {
+        const cleaned: any = cleanPText({
+          interpretation: final.interpretation,
+          discussion: final.discussion,
+          table_interpretations: final.tableInterpretations || {},
+        })
+        lockedPayload.interpretation = cleaned.interpretation
+        lockedPayload.discussion = cleaned.discussion
+        lockedPayload.table_interpretations = cleaned.table_interpretations
+        delete lockedPayload.t3a
+        delete lockedPayload.t3b
+        if (!(await saveLocked())) {
+          return NextResponse.json({ error: 'Could not save results. Please retry.' }, { status: 500 })
+        }
+        return NextResponse.json({ locked: true })
+      }
       await supabase
         .from('quantitative_analysis_sessions')
         .update(cleanPText({ interpretation: final.interpretation, discussion: final.discussion, table_interpretations: final.tableInterpretations || {} }))

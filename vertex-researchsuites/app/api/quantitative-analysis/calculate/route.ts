@@ -1,4 +1,5 @@
 import { requireSessionAccess } from '@/lib/sessionAuth'
+import { getLockInfo } from '@/lib/vaultLock'
 import { NextRequest, NextResponse } from 'next/server'
 
 export const maxDuration = 60
@@ -1277,6 +1278,47 @@ export async function POST(req: NextRequest) {
       anova_runs: anova_runs.length ? anova_runs : undefined,
       kruskalwallis_runs: kruskalwallis_runs.length ? kruskalwallis_runs : undefined,
       computedAt: new Date().toISOString()
+    }
+
+    const lock = await getLockInfo(supabase, own1.userId, sessionId)
+    if (!lock.ok) {
+      return NextResponse.json(
+        { error: 'Please try again in a moment.' },
+        { status: 503 }
+      )
+    }
+
+    if (lock.locked) {
+      const { data: existing } = await supabase
+        .from('vault_payloads')
+        .select('payload')
+        .eq('item_id', lock.itemId)
+        .eq('user_id', own1.userId)
+        .maybeSingle()
+      if (existing?.payload?.interpretation) {
+        return NextResponse.json({ locked: true, done: true, status: 'sealed' })
+      }
+      if (existing?.payload?.results) {
+        return NextResponse.json({ locked: true, status: 'calculated' })
+      }
+      const { error: vErr } = await supabase
+        .from('vault_payloads')
+        .upsert({
+          item_id: lock.itemId,
+          user_id: own1.userId,
+          payload: { results },
+        })
+      if (vErr) {
+        return NextResponse.json(
+          { error: 'Please try again in a moment.' },
+          { status: 503 }
+        )
+      }
+      await supabase
+        .from('quantitative_analysis_sessions')
+        .update({ status: 'calculated' })
+        .eq('id', sessionId)
+      return NextResponse.json({ locked: true, status: 'calculated' })
     }
 
     await supabase

@@ -183,6 +183,10 @@ export default function ResultsPage() {
           return
         }
         finalResults = calcData.results
+        if (calcData.locked) {
+          setStatus(calcData.done ? 'sealed' : 'locked-ready')
+          return
+        }
 
         // Gate check: don't auto-run interpretation. Persist calculated
         // results and let the user confirm via the Proceed button below.
@@ -283,6 +287,8 @@ export default function ResultsPage() {
       const total3aBatches = planData.totalBatches || 0
 
       let allTables: any[] = []
+      let lockedMode = false
+      let lockedTableCount = 0
       for (let i = 0; i < total3aBatches; i++) {
         setStatus(`Analyzing results (${i + 1} of ${total3aBatches})...`)
         const res3a = await fetch('/api/quantitative-analysis/interpret', {
@@ -296,10 +302,11 @@ export default function ResultsPage() {
           return
         }
         allTables = allTables.concat(data3a.tables || [])
+      if (data3a.locked) { lockedMode = true; lockedTableCount = data3a.tableCount || 0 }
       }
 
       const BATCH_SIZE_3B = 4
-      const total3bBatches = Math.ceil(allTables.length / BATCH_SIZE_3B)
+      const total3bBatches = Math.ceil((lockedMode ? lockedTableCount : allTables.length) / BATCH_SIZE_3B)
       let allTableInterpretations: Record<string, string> = {}
       let allHypothesisTesting: any[] = []
 
@@ -337,6 +344,10 @@ export default function ResultsPage() {
         return
       }
 
+      if (interpData.locked) {
+        setStatus('sealed')
+        return
+      }
       const finalInterpretation = interpData.interpretation
       const finalDiscussion = interpData.discussion || ''
       const readyAt = new Date().toISOString()
@@ -487,6 +498,38 @@ export default function ResultsPage() {
   }
 
   
+  if (status === 'sealed') {
+    return (
+      <div style={{ maxWidth: '600px', margin: '0 auto', padding: '80px 20px', textAlign: 'center' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#333333', marginBottom: '12px' }}>
+          Your results are sealed in your Vault
+        </h2>
+        <p style={{ fontSize: '14px', color: '#777777', lineHeight: 1.6 }}>
+          Your analysis is complete and stored securely. Pay the remaining balance in your Vault to unlock it.
+        </p>
+      </div>
+    )
+  }
+
+  if (status === 'locked-ready') {
+    return (
+      <div style={{ maxWidth: '600px', margin: '0 auto', padding: '80px 20px', textAlign: 'center' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#333333', marginBottom: '12px' }}>
+          Your data is ready for analysis
+        </h2>
+        <p style={{ fontSize: '14px', color: '#777777', lineHeight: 1.6, marginBottom: '20px' }}>
+          The full analysis will run now and be sealed in your Vault.
+        </p>
+        <button
+          onClick={handleProceed}
+          style={{ backgroundColor: '#333333', color: '#ffffff', border: 'none', borderRadius: '10px', padding: '10px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+        >
+          Run analysis
+        </button>
+      </div>
+    )
+  }
+
   if ((status !== 'done' && status !== 'awaiting-interpretation') || !results) {
     return (
       <div style={{ padding: '60px 20px', textAlign: 'center' }}>
