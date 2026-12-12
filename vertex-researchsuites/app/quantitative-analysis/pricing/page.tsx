@@ -4,6 +4,7 @@ import FeaturePackage from "@/components/FeaturePackage";
 
 export default function QuantPricingPage() {
   return (
+    <>
     <FeaturePackage
       title="Quantitative Data Analysis"
       intro="Upload your data and get a full analysis written for your project."
@@ -26,5 +27,17 @@ export default function QuantPricingPage() {
       chargeFeature="quant_new_analysis"
       chargeDescription="Quantitative Data Analysis"
     />
+    {process.env.NEXT_PUBLIC_VAULT_ENABLED === 'true' && (
+      <div style={{ maxWidth: '700px', margin: '0 auto', padding: '0 16px 32px' }}>
+        <div style={{ border: '1px solid #EEEEEE', borderRadius: '12px', padding: '16px', backgroundColor: '#FFFFFF' }}>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#333333', marginBottom: '6px' }}>Prefer to pay 10% now?</div>
+          <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
+            Pay a small deposit, upload your data, and the full analysis is sealed in your Locked Vault. Pay the rest only when you unlock it.
+          </p>
+          <a href="/vault" style={{ color: '#333333', fontWeight: 600, fontSize: '13px' }}>Open the Locked Vault</a>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
