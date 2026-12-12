@@ -19,6 +19,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "fileType must be 'dataset' or 'report'" }, { status: 400 });
     }
 
+    // Locked Vault guard: refuse files while a vault item for this session is unpaid.
+    const { data: vaultRow, error: vaultErr } = await supabaseAdmin
+      .from("vault_items")
+      .select("status")
+      .eq("feature_kind", "quant")
+      .eq("session_id", sessionId)
+      .maybeSingle();
+    if (vaultErr) {
+      return NextResponse.json({ error: "Could not check access. Please try again." }, { status: 500 });
+    }
+    if (vaultRow && vaultRow.status !== "paid") {
+      return NextResponse.json({ error: "This output is locked. Pay the balance in your Locked Vault to download.", locked: true }, { status: 403 });
+    }
+
     const fileName = fileType === "dataset" ? "dataset-raw.docx" : "report-full.docx";
     const path = `${sessionId}/${fileName}`;
 
