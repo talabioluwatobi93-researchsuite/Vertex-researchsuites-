@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       const b = await req.json()
       kind = String((b && b.kind) || '')
     } catch {}
-    if (kind !== 'quant' && kind !== 'qual') {
+    if (kind !== 'quant') {
       return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     }
 

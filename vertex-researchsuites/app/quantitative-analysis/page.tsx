@@ -41,6 +41,7 @@ export default function QuantitativeAnalysisUploadPage() {
   }
 
   const handleSubmit = async () => {
+    const vaultJobId = new URLSearchParams(window.location.search).get('job') || ''
     if (!file) {
       setErrorMsg('Please choose your data file first.')
       return
@@ -135,13 +136,13 @@ export default function QuantitativeAnalysisUploadPage() {
         let jr = await fetch('/api/quantitative-analysis/job', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokJ },
-          body: JSON.stringify({ action: 'check' }),
+          body: JSON.stringify({ action: 'check', jobId: vaultJobId }),
         })
         let jb: any = await jr.json().catch(() => null)
         if (!jr.ok && jr.status !== 402) {
           await supabase.auth.refreshSession()
           const { data: sessR } = await supabase.auth.getSession()
-          jr = await fetch('/api/quantitative-analysis/job', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (sessR && sessR.session ? sessR.session.access_token : '') }, body: JSON.stringify({ action: 'check' }) })
+          jr = await fetch('/api/quantitative-analysis/job', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (sessR && sessR.session ? sessR.session.access_token : '') }, body: JSON.stringify({ action: 'check', jobId: vaultJobId }) })
           jb = await jr.json().catch(() => null)
         }
         if (!jr.ok || !jb || !jb.ok) {
@@ -198,11 +199,16 @@ export default function QuantitativeAnalysisUploadPage() {
       try {
         const { data: sessD } = await supabase.auth.getSession()
         const tokD = sessD && sessD.session ? sessD.session.access_token : ''
-        await fetch('/api/quantitative-analysis/job', {
+        const dr = await fetch('/api/quantitative-analysis/job', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokD },
-          body: JSON.stringify({ action: 'done' }),
+          body: JSON.stringify({ action: 'done', jobId: vaultJobId, sessionId: session.id }),
         })
+        if (vaultJobId && dr.status === 409) {
+          setErrorMsg('We could not link your upload to your deposit. Please press Continue again.')
+          setLoading(false)
+          return
+        }
       } catch {}
       if (Number(qPrice) > 0) alert("Purchase successful. Please visit the Purchase History feature to access your receipt.");
       router.push(`/quantitative-analysis/${session.id}/response-rate`)

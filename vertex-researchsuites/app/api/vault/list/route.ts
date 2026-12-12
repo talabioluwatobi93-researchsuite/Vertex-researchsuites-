@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
 
     const { data: items, error } = await db
       .from('vault_items')
-      .select('id, order_no, feature_kind, label, status, total_price, deposit_amount, balance_amount, created_at, expires_at, paid_at, session_id')
+      .select('id, order_no, feature_kind, label, status, total_price, deposit_amount, balance_amount, created_at, expires_at, paid_at, session_id, job_id')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(50)
@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
       expires_at: i.expires_at,
       paid_at: i.paid_at,
       has_session: !!i.session_id,
+        job_id: i.job_id,
     }))
 
     return NextResponse.json({ ok: true, items: out, wallet_balance: w ? w.balance : null })

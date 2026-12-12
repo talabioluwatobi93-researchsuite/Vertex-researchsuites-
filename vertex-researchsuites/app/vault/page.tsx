@@ -13,6 +13,7 @@ type Item = {
   balance_amount: number
   expires_at: string
   has_session: boolean
+  job_id: string | null
 }
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -35,6 +36,37 @@ export default function VaultPage() {
   const [previews, setPreviews] = useState<Record<string, any>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState('')
+  const [ready, setReady] = useState(false)
+  const [confirmDeposit, setConfirmDeposit] = useState(false)
+
+  async function startDeposit() {
+    setBusy('deposit')
+    setError('')
+    try {
+      const res = await fetch('/api/vault/start', { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ kind: 'quant' }) })
+      const d = await res.json()
+      if (res.status === 402) {
+        setError('Your wallet balance is too low. You need ' + Number(d.needed).toLocaleString() + ' for the deposit. Please top up and try again.')
+        setConfirmDeposit(false)
+        return
+      }
+      if (res.status === 409 && d.error === 'limit') {
+        setError('You have reached the limit of open Vault items (' + d.max + '). Finish or unlock one first.')
+        setConfirmDeposit(false)
+        return
+      }
+      if (!res.ok || !d.job_id) {
+        setError(d.error || 'Could not start the deposit.')
+        setConfirmDeposit(false)
+        return
+      }
+      window.location.href = '/quantitative-analysis?job=' + d.job_id
+    } catch {
+      setError('Please try again.')
+    } finally {
+      setBusy('')
+    }
+  }
 
   async function load() {
     try {
@@ -42,6 +74,7 @@ export default function VaultPage() {
       const d = await res.json()
       if (!res.ok) { setError(d.error || 'Could not load your Vault.'); return }
       setItems(d.items || [])
+      setReady(true)
       setWallet(typeof d.wallet_balance === 'number' ? d.wallet_balance : null)
     } catch {
       setError('Could not load your Vault.')
@@ -95,6 +128,23 @@ export default function VaultPage() {
         Your analyses are completed and sealed. Pay the remaining balance to unlock them.
         {wallet !== null ? ' Wallet balance: ' + Number(wallet).toLocaleString() : ''}
       </p>
+      {ready && (
+        <div style={card}>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#333333', marginBottom: '6px' }}>Start a Quantitative Analysis</div>
+          <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
+            Pay a deposit now, upload your data, and the full analysis runs and is sealed in your Vault. You pay the rest only when you unlock it.
+          </p>
+          {!confirmDeposit ? (
+            <button style={btn} onClick={() => setConfirmDeposit(true)}>Start deposit</button>
+          ) : (
+            <div>
+              <p style={{ fontSize: '13px', color: '#333333', margin: '0 0 10px' }}>The deposit is taken from your wallet right now. Continue?</p>
+              <button style={btn} disabled={busy === 'deposit'} onClick={startDeposit}>Yes, take the deposit</button>
+              <button style={btnLight} disabled={busy === 'deposit'} onClick={() => setConfirmDeposit(false)}>Cancel</button>
+            </div>
+          )}
+        </div>
+      )}
       {error && (
         <div style={{ backgroundColor: '#FDECEC', borderRadius: '12px', padding: '16px', marginBottom: '16px' }}>
           <p style={{ color: '#C0392B', fontSize: '14px', margin: 0 }}>{error}</p>
@@ -115,7 +165,7 @@ export default function VaultPage() {
             </p>
             {open && !it.has_session && (
               <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
-                Waiting for your data. <a href="/quantitative-analysis" style={{ color: '#333333', fontWeight: 600 }}>Upload it here</a>.
+                Waiting for your data. <a href={it.job_id ? '/quantitative-analysis?job=' + it.job_id : '/quantitative-analysis'} style={{ color: '#333333', fontWeight: 600 }}>Upload it here</a>.
               </p>
             )}
             {pv && (
