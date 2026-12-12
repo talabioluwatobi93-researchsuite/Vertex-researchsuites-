@@ -345,6 +345,7 @@ export default function Dashboard() {
           {featureCard('🎨', 'Restyle Your Report', 'Convert your tables and writing to any citation style', () => router.push('/report-restyle/pricing'), false, 0, flags['report-restyle'] === false)}
                 {featureCard('📝', 'Qualitative Data Analysis', 'Turn interview transcripts into themed, quoted findings', () => router.push('/qualitative-analysis/pricing'), flags['qualitative-analysis'] === false)}
         {featureCard('📦', 'My Bunker', 'View your saved research topics', () => router.push('/bunker'), true, bunkerUnreadCount, flags['bunker'] === false)}
+                {process.env.NEXT_PUBLIC_VAULT_ENABLED === 'true' && featureCard('🔒', 'Locked Vault', 'Deposit now, pay the rest when you unlock your results', () => router.push('/vault'), false)}
         {featureCard('💰', 'Referral Earnings', 'Invite friends and earn rewards', () => router.push('/referrals'), false, 0, flags['referrals'] === false)}
         {featureCard('🎙️', 'Voice Transcription & Analysis', 'Upload interview audio, get transcript + notes', () => router.push('/voice-transcription/pricing'), false, 0, flags['voice-transcription'] === false)}
       </div>
