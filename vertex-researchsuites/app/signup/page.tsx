@@ -24,9 +24,11 @@ export default function SignUp() {
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+  useEffect(() => { if (cooldown <= 0) return; const t = setTimeout(() => setCooldown(c => c - 1), 1000); return () => clearTimeout(t) }, [cooldown])
 
   async function handleSignUp() {
-    if (busy) return
+    if (busy || cooldown > 0) return
     const cleanName = name.trim()
     const cleanEmail = email.trim()
     if (!cleanName || !cleanEmail || !password || !type) {
@@ -53,10 +55,10 @@ export default function SignUp() {
     setBusy(false)
     if (error) {
       setIsError(true)
-      setMessage(error.message)
+      const limited = /seconds|security purposes|rate limit/i.test(error.message); setMessage(limited ? 'We already sent your verification email. Check your inbox and spam folder, then wait a minute before trying again.' : error.message); if (limited) setCooldown(60)
     } else {
       setIsError(false)
-      setMessage('Account created! Check your email.')
+      setMessage('Account created! We sent a verification email. Check your inbox and spam folder.'); setCooldown(60)
       setPassword('')
     }
   }
@@ -95,8 +97,8 @@ export default function SignUp() {
           <option value="">{continent ? 'Select country' : 'Choose a continent first'}</option>
           {countries.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
-        <button onClick={handleSignUp} disabled={busy} style={{ width: '100%', padding: '12px', background: '#D4AF37', color: '#333333', fontWeight: 'bold', border: 'none', borderRadius: '5px', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
-          {busy ? 'Creating account...' : 'Sign Up'}
+        <button onClick={handleSignUp} disabled={busy || cooldown > 0} style={{ width: '100%', padding: '12px', background: '#D4AF37', color: '#333333', fontWeight: 'bold', border: 'none', borderRadius: '5px', cursor: (busy || cooldown > 0) ? 'default' : 'pointer', opacity: (busy || cooldown > 0) ? 0.6 : 1 }}>
+          {busy ? 'Creating account...' : cooldown > 0 ? 'Wait ' + cooldown + 's' : 'Sign Up'}
         </button>
           <p style={{ textAlign: "center", marginTop: "12px", color: "#333333", fontSize: "13px", lineHeight: 1.5 }}>After you fill in your details correctly, please wait for your verification email. Check your spam folder too. When you see the email, tap the link. It will take you back to our site. Tap <strong>Log in</strong> and enter your details.</p>
         <p style={{ textAlign: 'center', marginTop: '15px', color: '#333333' }}>
