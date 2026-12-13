@@ -70,7 +70,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
         if (!active) return;
         setPrice(Number(p?.price ?? 0));
         setBalance(Number(w?.balance ?? 0));
-          if (featureKey === "research_topics") { try { const { data: fa } = await supabase.rpc("free_use_available", { p_feature: featureKey }); if (active) setFreeAvail(fa === true); } catch {} }
+          if (featureKey === "research_topics") { try { const { data: fa } = await supabase.rpc("free_use_available", { p_feature: featureKey }); if (active) setFreeAvail(fa === true); } catch {} } try { const { data: ga } = await supabase.rpc("grant_available", { p_feature: featureKey }); if (active && ga === true) setFreeAvail(true); } catch {}
       } catch {
         if (active) setError("Could not load pricing. Please refresh.");
       }
