@@ -50,7 +50,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
           data: { user },
         } = await supabase.auth.getUser();
         if (!user) {
-          router.push("/login");
+          router.replace("/login");
           return;
         }
         const { data: p, error: pe } = await supabase
@@ -83,7 +83,7 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
 
   async function accept() {
     if (!chargeFeature || !price || price <= 0) {
-      router.push(nextHref);
+      router.replace(nextHref);
       return;
     }
     if (paying) return;

@@ -40,7 +40,7 @@ export default function ReceiptPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        router.push("/login");
+        router.replace("/login");
         return;
       }
       const { data, error } = await supabase

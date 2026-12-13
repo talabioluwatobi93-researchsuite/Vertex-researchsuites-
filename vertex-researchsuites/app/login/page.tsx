@@ -14,7 +14,7 @@ export default function Login() {
                   if (error) {
                         setMessage(error.message)
                             } else {
-                                  router.push('/dashboard')
+                                  router.replace('/dashboard')
                                       }
                                         }
 
