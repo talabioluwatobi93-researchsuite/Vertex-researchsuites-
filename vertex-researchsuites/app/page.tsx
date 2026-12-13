@@ -46,7 +46,7 @@ export default function Home() {
         </p>
 
         {/* 2. SIGN UP */}
-        <Link href="/signup" style={{ display: "block", background: GOLD, color: "#333333", fontWeight: 700, padding: "14px", borderRadius: 10, textDecoration: "none", marginBottom: 12 }}>
+        <Link replace href="/signup" style={{ display: "block", background: GOLD, color: "#333333", fontWeight: 700, padding: "14px", borderRadius: 10, textDecoration: "none", marginBottom: 12 }}>
           Accept and Sign up
         </Link>
         <p style={{ color: "#cfd8e6", fontSize: 13, margin: "0 0 10px" }}>
@@ -57,7 +57,7 @@ export default function Home() {
         <p style={{ color: "#cfd8e6", fontSize: 13, margin: "0 0 14px" }}>
           Works on any phone, tablet or laptop. Every user, whether a student, researcher, NGO or organisation, gets the same premium quality and standard results on any device.
         </p>
-        <Link href="/login" style={{ color: "#cfd8e6", fontSize: 14 }}>Already have an account? Login</Link>
+        <Link replace href="/login" style={{ color: "#cfd8e6", fontSize: 14 }}>Already have an account? Login</Link>
         <div style={{ marginTop: 10 }}>
           <Link href="/manuals" style={{ color: GOLD, fontSize: 13 }}>Watch demos and guides → Vertex Learning Centre</Link>
         </div>
