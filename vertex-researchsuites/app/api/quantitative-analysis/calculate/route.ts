@@ -183,11 +183,18 @@ export async function POST(req: NextRequest) {
 
         const allTotal = validTotal + missingCount
         let cumulative = 0
-        const rows = Object.entries(counts).map(([rawLabel, count]) => {
+        const merged = new Map<string, { label: string; count: number }>()
+        Object.entries(counts).forEach(([rawLabel, count]) => {
+          const label = String((demographicMappings[col] || demographicMappings[String(col)] || {})[rawLabel] || reverseMap[rawLabel] || rawLabel).trim().replace(/\s+/g, ' ')
+          const hit = merged.get(label.toLowerCase())
+          if (hit) hit.count += count
+          else merged.set(label.toLowerCase(), { label, count })
+        })
+        const rows = Array.from(merged.values()).map(({ label, count }) => {
           const validPercent = validTotal > 0 ? (count / validTotal) * 100 : 0
           cumulative += validPercent
           return {
-            label: (demographicMappings[col] || demographicMappings[String(col)] || {})[rawLabel] || reverseMap[rawLabel] || rawLabel,
+            label,
             frequency: count,
             percent: r1(allTotal > 0 ? (count / allTotal) * 100 : 0),
             validPercent: r1(validPercent),

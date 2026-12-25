@@ -1,3 +1,4 @@
+import { TableLayoutType } from "docx";
 import {
   Table,
   TableRow,
@@ -49,6 +50,22 @@ export function bodyCell(text: string, align: "center" | "left" = "center"): Tab
 // ---- Build a full SPSS box-cell table from headers + row data ----
 // rows: array of arrays of strings (already formatted, e.g. "3.45" not raw number)
 // firstColLeftAlign: if true, left-align the first column's body cells (useful for row labels)
+// ---- Column widths: wider first column when its text is long ----
+function tableSizing(headers: string[], rows: string[][]) {
+  const total = 9026;
+  const n = headers.length;
+  const longest = Math.max(0, ...rows.map((r) => String(r[0] ?? "").length));
+  const equal = Math.floor(total / n);
+  const first = longest > 30 ? Math.floor(total * 0.38) : longest > 14 ? Math.max(equal, Math.floor(total * 0.26)) : equal;
+  const other = Math.floor((total - first) / Math.max(1, n - 1));
+  return {
+    width: { size: total, type: WidthType.DXA },
+    columnWidths: n > 1 ? [first, ...Array(n - 1).fill(other)] : [total],
+    layout: TableLayoutType.FIXED,
+    margins: { left: 60, right: 60 },
+  };
+}
+
 export function makeTable(
   headers: string[],
   rows: string[][],
@@ -69,7 +86,7 @@ export function makeTable(
   );
 
   return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    ...tableSizing(headers, rows),
     rows: [headerRow, ...bodyRows],
   });
 }
@@ -243,7 +260,7 @@ export function makeTableStyled(
   );
 
   return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    ...tableSizing(headers, rows),
     rows: [headerRow, ...bodyRows],
   });
 }

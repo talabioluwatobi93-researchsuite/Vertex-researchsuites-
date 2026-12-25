@@ -2,18 +2,36 @@ import { Paragraph, Table, ImageRun } from "docx";
 import { makeTable, tableTitle, spacer, fmt, TableGroup, CitationStyle, makeTableStyled, tableTitleStyled } from "./quantBunkerDocx";
 
 // ---- QuickChart.io chart image embed (server-side, no local canvas needed) ----
+const COLOURS = ["#4E79A7","#F28E2B","#E15759","#76B7B2","#59A14F","#EDC948","#B07AA1","#FF9DA7","#9C755F","#BAB0AC"];
+const colourList = (n: number) => Array.from({ length: n }, (_, i) => COLOURS[i % COLOURS.length]);
+const wrap = (text: string, max: number): string[] => {
+  const out: string[] = [];
+  for (const word of String(text).trim().split(/\s+/)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && (last + " " + word).length <= max) out[out.length - 1] = last + " " + word;
+    else out.push(word);
+  }
+  return out;
+};
+
 async function buildChartImage(
   chartConfig: any,
-  widthPx: number = 450,
-  heightPx: number = 300
+  widthPx: number = 600,
+  heightPx: number = 360
 ): Promise<Paragraph | null> {
   try {
-    const url = `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(chartConfig))}&w=${widthPx}&h=${heightPx}&backgroundColor=white&version=3`;
-    const res = await fetch(url);
+    const chart = JSON.stringify(chartConfig)
+      .split('"__TWO_DP__"').join("function(v){return Number(v).toFixed(2)}")
+      .split('"__PIE__"').join("function(v,c){var t=c.dataset.data.reduce(function(a,b){return a+b},0);return v/t<0.04?'':v}");
+    const res = await fetch("https://quickchart.io/chart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chart, width: widthPx, height: heightPx, backgroundColor: "white", version: "3", format: "png" }),
+    });
     if (!res.ok) return null;
-    const arrayBuffer = await res.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
+    const buffer = Buffer.from(await res.arrayBuffer());
     return new Paragraph({
+      alignment: "center",
       children: [
         new ImageRun({
           type: "png",
@@ -28,7 +46,6 @@ async function buildChartImage(
     return null;
   }
 }
-
 
 // ---- Descriptives table ----
 export function buildDescriptivesTable(
@@ -84,20 +101,27 @@ export async function buildFrequencyTables(
     const titleBlocks: Paragraph[] = citationStyle ? tableTitleStyled(tableNumber, caption, citationStyle) : [tableTitle(title)];
     const tableBlock: Table = citationStyle ? makeTableStyled(headers, rows, citationStyle, true) : makeTable(headers, rows, true);
 
-    const chartConfig = {
-      type: "pie",
-      data: {
-        labels: ft.rows.map(r => r.label),
-        datasets: [{ data: ft.rows.map(r => r.frequency) }],
-      },
-      options: {
-        plugins: {
-          title: { display: true, text: ft.name },
-          legend: { position: "bottom" },
-        },
-      },
-    };
-    const chartImage = await buildChartImage(chartConfig);
+    const many = ft.rows.length > 6;
+    const labels = ft.rows.map(r => `${String(r.label).trim()}: ${r.frequency} (${fmt(r.percent, 1)}%)`);
+    const data = ft.rows.map(r => r.frequency);
+    const chartConfig: any = many
+      ? {
+          type: "bar",
+          data: { labels: ft.rows.map(r => wrap(r.label, 35)), datasets: [{ data, backgroundColor: colourList(data.length) }] },
+          options: {
+            indexAxis: "y",
+            plugins: { title: { display: true, text: ft.name }, legend: { display: false }, datalabels: { display: true, anchor: "end", align: "end", color: "#222222" } },
+            scales: { x: { beginAtZero: true, grace: "10%" } },
+          },
+        }
+      : {
+          type: "pie",
+          data: { labels, datasets: [{ data, backgroundColor: colourList(data.length) }] },
+          options: {
+            plugins: { title: { display: true, text: ft.name }, legend: { position: "bottom" }, datalabels: { display: true, color: "#ffffff", font: { weight: "bold" }, formatter: "__PIE__" } },
+          },
+        };
+    const chartImage = await buildChartImage(chartConfig, 600, many ? Math.min(850, 90 + data.length * 38) : 360);
 
     const blocks: (Paragraph | Table)[] = [...titleBlocks, tableBlock];
     if (chartImage) blocks.push(chartImage);
@@ -159,24 +183,28 @@ export async function buildItemDescriptivesTables(
     const titleBlocks: Paragraph[] = citationStyle ? tableTitleStyled(tableNumber, caption, citationStyle) : [tableTitle(title)];
     const tableBlock: Table = citationStyle ? makeTableStyled(headers, rows, citationStyle, true) : makeTable(headers, rows, true);
 
-    const chartConfig = {
+    const wide = construct.items.length > 6;
+    const meanAxis = { min: 0, max: construct.scaleMax };
+    const chartConfig: any = {
       type: "bar",
       data: {
-        labels: construct.items.map(item => item.label.length > 30 ? item.label.slice(0, 30) + "..." : item.label),
-        datasets: [{ label: "Mean", data: construct.items.map(item => item.mean ?? 0) }],
+        labels: construct.items.map(item => wrap(item.label, wide ? 40 : 18)),
+        datasets: [{ label: "Mean", data: construct.items.map(item => Number((item.mean ?? 0).toFixed(2))), backgroundColor: COLOURS[0] }],
       },
       options: {
-        indexAxis: "y",
+        indexAxis: wide ? "y" : "x",
+        layout: { padding: { top: 10, right: 40 } },
         plugins: {
-          title: { display: true, text: construct.constructName },
+          title: { display: true, text: construct.constructName, padding: { bottom: 24 } },
           legend: { display: false },
+          datalabels: { display: true, anchor: "end", align: "end", color: "#222222", font: { weight: "bold" }, formatter: "__TWO_DP__" },
         },
-        scales: { x: { min: construct.scaleMin, max: construct.scaleMax } },
+        scales: wide ? { x: meanAxis } : { y: meanAxis },
       },
     };
-    const chartImage = await buildChartImage(chartConfig, 500, 350);
+    const chartImage = await buildChartImage(chartConfig, 800, wide ? Math.min(850, 90 + construct.items.length * 55) : 500);
 
-    const blocks: (Paragraph | Table)[] = [...titleBlocks, tableBlock];
+    const blocks: (Paragraph | Table)[] = [new Paragraph({ pageBreakBefore: true }), ...titleBlocks, tableBlock];
     if (chartImage) blocks.push(chartImage);
     blocks.push(spacer());
 

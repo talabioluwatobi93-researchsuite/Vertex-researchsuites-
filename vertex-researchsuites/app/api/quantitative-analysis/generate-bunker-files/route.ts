@@ -5,6 +5,7 @@ export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Document, Packer, Paragraph, TextRun } from "docx";
+import { buildReportIdentity } from "@/lib/reportIdentity";
 import { runQuantInterpretation } from "@/lib/quantInterpret";
 import { callQuantInterpretChain } from "@/lib/openrouter";
 import { TableGroup, CitationStyle } from "@/lib/quantBunkerDocx";
@@ -264,7 +265,8 @@ export async function POST(req: Request) {
         .replace(/^\s*table\s+(?:[0-9]+|[ivxlc]+)\b[\s.:)\-–—]*/i, "")
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
-    const interpEntries = Object.entries(tableInterpretations || {}).map(([key, text]) => ({
+    const isBad = (t: string) => /no data (is|are) available|no interpretation can be|(F|t|p|statistic|value)\s*(of|=)\s*X\b/i.test(t);
+    const interpEntries = Object.entries(tableInterpretations || {}).filter(([, t]) => !isBad(String(t))).map(([key, text]) => ({
       norm: normTitle(key),
       text: String(text || ""),
       used: false,
@@ -310,7 +312,10 @@ export async function POST(req: Request) {
 
           const itemFor = (idx: number) => {
             const g: any = tableGroupsB[idx];
-            let d: any = results[g.source];
+            const runMatch = /^(\w+) run (.+)$/.exec(String(g.source));
+              let d: any = runMatch
+                ? (results[runMatch[1] + "_runs"] || []).find((r: any) => String(r.run) === runMatch[2])
+                : results[g.source];
             if ((g.source === "frequencyTables" || g.source === "itemDescriptives") && Array.isArray(d)) d = d[g.srcIndex];
             let str = "";
             try { str = JSON.stringify(d) || ""; } catch (e) { str = ""; }
@@ -347,7 +352,7 @@ export async function POST(req: Request) {
             for (const r of parsed?.interpretations || []) {
               const id = Number(r?.id);
               const text = String(r?.interpretation || "").trim();
-              if (ids.includes(id) && text) fresh.set(id, text);
+              if (ids.includes(id) && text && !isBad(text)) fresh.set(id, text);
             }
           };
 
@@ -415,7 +420,7 @@ export async function POST(req: Request) {
         }
       }
     }
-    const unmatchedInterps = interpEntries.filter((e) => !e.used && e.text.trim().length > 0);
+    const unmatchedInterps: typeof interpEntries = []; // leftover text is not printed
     if (unmatchedInterps.length > 0) {
       console.warn("Doc B: " + unmatchedInterps.length + " table interpretation(s) could not be matched to a table title:", JSON.stringify(unmatchedInterps.map((e) => e.norm)));
       docBChildren.push(
@@ -428,7 +433,7 @@ export async function POST(req: Request) {
           }
         }
       }
-    } else if (interpEntries.length === 0 && interpretation && String(interpretation).trim()) {
+    } else if (assigned.size === 0 && interpEntries.length === 0 && interpretation && String(interpretation).trim()) {
       docBChildren.push(
         new Paragraph({ text: "Interpretation", heading: "Heading1" as any, spacing: { before: 400, after: 200 } })
       );
@@ -449,10 +454,12 @@ export async function POST(req: Request) {
       }
     }
 
+    const identity = buildReportIdentity(session, sessionId);
     const docB = new Document({
       sections: [
         {
-          children: docBChildren,
+          footers: { default: identity.footer },
+          children: [...identity.cover, ...docBChildren, ...identity.closing],
         },
       ],
     });
