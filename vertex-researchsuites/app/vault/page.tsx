@@ -137,7 +137,7 @@ export default function VaultPage() {
             <button style={btn} onClick={() => setConfirmDeposit(true)}>Start free</button>
           ) : (
             <div>
-              <p style={{ fontSize: '13px', color: '#333333', margin: '0 0 10px' }}>Nothing is taken from your wallet now. You can have one unpaid analysis at a time, kept for 7 days.</p>
+              <p style={{ fontSize: '13px', color: '#333333', margin: '0 0 10px' }}>Nothing is taken from your wallet now. You can have one unpaid analysis at a time, kept for 30 days.</p>
               <button style={btn} disabled={busy === 'deposit'} onClick={startDeposit}>Yes, start free</button>
               <button style={btnLight} disabled={busy === 'deposit'} onClick={() => setConfirmDeposit(false)}>Cancel</button>
             </div>

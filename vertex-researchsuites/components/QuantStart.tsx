@@ -1,4 +1,5 @@
 'use client'
+import PriceTag from '@/components/PriceTag'
 import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
 import StartFree from '@/components/StartFree'
@@ -22,7 +23,15 @@ export default function QuantStart({ children }: { children: ReactNode }) {
       <p>Upload your data and run your analysis free. You will see your first demographic tables, pie charts and descriptive statistics.</p>
       <p>Pay only when you want the full results and download{price ? ': \u20A6' + price.toLocaleString() : ''}.</p>
       <StartFree />
-      <p style={{ fontSize: '13px', color: '#777777' }}>One unpaid analysis at a time, kept for 7 days.</p>
+      <p style={{ fontSize: '13px', color: '#777777' }}>One unpaid analysis at a time, kept for 30 days.</p>
+<div style={{ marginTop: 20, lineHeight: 1.6, color: '#111111' }}>
+<p><strong>What you get when you unlock (<PriceTag />)</strong></p>
+<p>✓ Full results for the tests you select</p>
+<p>✓ Clear tables and coloured charts in APA-style layout</p>
+<p>✓ Plain explanations under your tables, from your own results</p>
+<p>✓ Repeat runs: up to 5 for regression, up to 3 for t-test, ANOVA, Mann-Whitney, Kruskal-Wallis and moderation</p>
+<p>✓ Editable report to download</p>
+</div>
     </div>
   )
 }
