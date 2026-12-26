@@ -1,3 +1,4 @@
+import { addFigureCaptions } from '@/lib/figureCaptions'
 import { codeDiscussion } from '@/lib/codeDiscussion';
 import { autoInterpret } from "@/lib/autoInterpret";
 import { factsForTable } from '@/lib/quantFacts'
@@ -481,8 +482,8 @@ export async function POST(req: Request) {
       ],
     });
 
-    const bufferA = await Packer.toBuffer(docA);
-    const bufferB = await Packer.toBuffer(docB);
+    const bufferA = await Packer.toBuffer(docA).then(addFigureCaptions);
+    const bufferB = await Packer.toBuffer(docB).then(addFigureCaptions);
 
     const pathA = `${sessionId}/dataset-raw.docx`;
     const pathB = `${sessionId}/report-full.docx`;

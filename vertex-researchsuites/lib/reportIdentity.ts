@@ -27,24 +27,22 @@ export function buildReportIdentity(session: any, sessionId: string) {
   const methods = Object.keys(METHODS).filter((k) => r[k] || r[k + "_runs"]).map((k) => METHODS[k]);
 
   const line = (label: string, value: string) =>
-    new Paragraph({ spacing: { after: 140 }, children: [new TextRun({ text: `${label}: `, bold: true }), new TextRun(value)] });
+    new Paragraph({ spacing: { after: 280 }, children: [new TextRun({ text: `${label}: `, bold: true }), new TextRun(value)] });
   const heading = (text: string) =>
     new Paragraph({ spacing: { after: 300 }, children: [new TextRun({ text, bold: true, size: 32 })] });
 
-  const cover: Paragraph[] = [
-    heading("Quantitative Analysis Report"),
-    line("Report ID", id),
-    line("Analysis created", day),
-    ...(n ? [line("Sample size", `N = ${n}`)] : []),
-    line("Analysis type", "Quantitative"),
-    line("Software", "Vertex ResearchSuite v1.0"),
-    new Paragraph({ children: [new PageBreak()] }),
-  ];
+  const cover: Paragraph[] = [ // figures-v1
+ line("Report ID", id),
+ ];
 
   const closing: Paragraph[] = [
     new Paragraph({ children: [new PageBreak()] }),
     heading("Report Details"),
     line("Report ID", id),
+ line("Analysis created", day),
+ ...(n ? [line("Sample size", `N = ${n}`)] : []),
+ line("Analysis type", "Quantitative"),
+ line("Software", "Vertex ResearchSuite v1.0"),
     line("Results fingerprint (SHA-256)", sha(JSON.stringify(r))),
     ...(variables.length ? [line("Variables summarised", Array.from(new Set(variables)).join(", "))] : []),
     ...(scales.length ? [line("Item scale", scales.join("; "))] : []),
@@ -55,7 +53,7 @@ export function buildReportIdentity(session: any, sessionId: string) {
     children: [
       new Paragraph({
         alignment: "center",
-        children: [new TextRun({ size: 16, color: "666666", children: [`Vertex ResearchSuite | Report ID: ${id}${n ? ` | N=${n}` : ""} | ${day} | Page `, PageNumber.CURRENT] })],
+        children: [new TextRun({ size: 16, color: "666666", children: [`Report ID: ${id} | Page `, PageNumber.CURRENT] })],
       }),
     ],
   });
