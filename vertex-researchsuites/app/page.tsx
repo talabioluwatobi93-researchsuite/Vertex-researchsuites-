@@ -1,3 +1,4 @@
+import MoreTools from '@/components/MoreTools'
 import PriceTag from '@/components/PriceTag'
 const btn = { display: 'block', padding: '16px', borderRadius: 10, background: '#D4AF37', textAlign: 'center' as const, fontWeight: 700, margin: '20px 0' }
 const sec = { padding: '28px 0', borderBottom: '1px solid #e5e5e5' }
@@ -30,6 +31,7 @@ export default function Home() {
         <section style={sec}>
           <h2 style={h2}>Services</h2>
           <p style={p}>Quantitative analysis: tables, charts and statistical tests.</p>
+          <MoreTools />
           <p style={p}>Pilot study: check the reliability of your questionnaire.</p>
           <p style={p}>Academic review: feedback on your research work.</p>
           <a href="/about" style={link}>What Vertex does</a>
