@@ -37,6 +37,14 @@ export default function QuantStart({ children }: { children: ReactNode }) {
 <p>Use Quantitative Data Cleaning to turn them into numbers. Your first 3 cleanings are free.</p>
 <a href="/data-cleaning/pricing" style={{ display: 'block', marginTop: 12, padding: 14, borderRadius: 10, background: '#D4AF37', textAlign: 'center', fontWeight: 700 }}>Start cleaning</a>
 </div>
+<div style={{ marginTop: 24, lineHeight: 1.6, color: '#111111' }}>
+<p><strong>Spending hours transcribing your interviews, or paying too much for it?</strong></p>
+<p>Try Voice Transcription. Your first transcription, up to 5 minutes, is free in global languages, so you can check the quality before you pay.</p>
+<p>After that: global languages <PriceTag name="voice_global_per_min" /> per minute, African languages <PriceTag name="voice_african_per_min" /> per minute.</p>
+<a href="/voice-transcription" style={{ display: 'block', marginTop: 12, padding: 14, borderRadius: 10, background: '#D4AF37', textAlign: 'center', fontWeight: 700 }}>Start transcribing</a>
+<p style={{ marginTop: 20 }}><strong>Transcripts ready? Begin your qualitative analysis for <PriceTag name="qualitative_analysis" />.</strong></p>
+<a href="/qualitative-analysis/pricing" style={{ display: 'block', marginTop: 12, padding: 14, borderRadius: 10, background: '#D4AF37', textAlign: 'center', fontWeight: 700 }}>See what you get</a>
+</div>
     </div>
   )
 }
