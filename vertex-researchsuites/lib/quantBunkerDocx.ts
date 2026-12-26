@@ -62,7 +62,7 @@ function tableSizing(headers: string[], rows: string[][]) {
     width: { size: total, type: WidthType.DXA },
     columnWidths: n > 1 ? [first, ...Array(n - 1).fill(other)] : [total],
     layout: TableLayoutType.FIXED,
-    margins: { left: 60, right: 60 },
+    margins: { left: 30, right: 30 },
   };
 }
 

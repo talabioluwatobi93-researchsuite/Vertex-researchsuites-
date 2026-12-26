@@ -210,9 +210,9 @@ export async function POST(req: NextRequest) {
           const sty = /6/.test(String(fw.apaVersion || '')) ? 'APA6' : 'APA7'
           const rs = await searchVerifiedRefs(topicTxt, 6)
           const rl: any[] = rs.refs || []
-          let lit = '\nRelated literature (verified sources, suggested reading)\n'
+          let lit = '\nSuggested Reading\n'
           if (rl.length) {
-            lit += rl.length + ' verified source(s) found:\n' + rl.map((x: any) => '- ' + formatReference(x, sty)).join('\n') + '\n'
+            lit += rl.map((x: any) => '- ' + formatReference(x, sty)).sort((a: string, b: string) => a.localeCompare(b)).join('\n') + '\n'
           } else {
             lit += 'No verified sources were found for this topic.\n'
           }

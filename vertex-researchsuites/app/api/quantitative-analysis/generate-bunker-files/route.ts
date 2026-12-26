@@ -450,6 +450,19 @@ export async function POST(req: Request) {
     if (discussion) {
       docBChildren.push(new Paragraph({ text: "Discussion", heading: "Heading1" as any, spacing: { before: 400, after: 200 } }));
       for (const line of discussion.split("\n")) {
+        // Reference entries: *text* becomes italic, with hanging indent and double spacing
+        if (/^- .*(https?:\/\/|doi:)/.test(line.trim())) {
+          docBChildren.push(new Paragraph({
+            indent: { left: 720, hanging: 720 },
+            spacing: { line: 480 },
+            children: line.trim().slice(2).split("*").map((part: string, i: number) => new TextRun({ text: part, italics: i % 2 === 1 })),
+          }));
+          continue;
+        }
+        if (["Summary of Findings", "Suggested Reading"].includes(line.trim())) {
+          docBChildren.push(new Paragraph({ keepNext: true, spacing: { before: 240, after: 120 }, children: [new TextRun({ text: line.trim(), bold: true })] }));
+          continue;
+        }
         if (line.trim().length > 0) {
           docBChildren.push(new Paragraph({ text: line, spacing: { after: 120 } }));
         }
