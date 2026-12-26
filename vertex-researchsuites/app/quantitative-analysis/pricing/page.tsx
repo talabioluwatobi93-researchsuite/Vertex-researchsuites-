@@ -32,8 +32,7 @@ export default function QuantPricingPage() {
         <div style={{ border: '1px solid #EEEEEE', borderRadius: '12px', padding: '16px', backgroundColor: '#FFFFFF' }}>
           <div style={{ fontSize: '15px', fontWeight: 700, color: '#333333', marginBottom: '6px' }}>Prefer to pay 10% now?</div>
           <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
-            Pay a small deposit, upload your data, and the full analysis is sealed in your Locked Vault. Pay the rest only when you unlock it.
-          </p>
+            Start free: upload your data and see part of your results in your Locked Vault. Pay only when you want the full results and download.</p>
           <a href="/vault" style={{ color: '#333333', fontWeight: 600, fontSize: '13px' }}>Open the Locked Vault</a>
         </div>
       </div>

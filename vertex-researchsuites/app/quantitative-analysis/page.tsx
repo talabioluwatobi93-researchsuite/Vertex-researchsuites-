@@ -205,7 +205,7 @@ export default function QuantitativeAnalysisUploadPage() {
           body: JSON.stringify({ action: 'done', jobId: vaultJobId, sessionId: session.id }),
         })
         if (vaultJobId && dr.status === 409) {
-          setErrorMsg('We could not link your upload to your deposit. Please press Continue again.')
+          setErrorMsg('We could not link your upload to your Vault item. Please press Continue again.')
           setLoading(false)
           return
         }
