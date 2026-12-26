@@ -1,3 +1,4 @@
+import PriceTag from '@/components/PriceTag'
 const btn = { display: 'block', padding: '16px', borderRadius: 10, background: '#D4AF37', textAlign: 'center' as const, fontWeight: 700, margin: '20px 0' }
 const sec = { padding: '28px 0', borderBottom: '1px solid #e5e5e5' }
 const h2 = { fontSize: 22, fontWeight: 700, marginBottom: 12 }
@@ -17,6 +18,7 @@ export default function Home() {
           <p style={p}>✓ Results calculated from your own dataset</p>
           <p style={p}>✓ Preview your results before you pay</p>
           <a href="/signup" style={btn}>Start free</a>
+          <p style={p}>Full results: <PriceTag /></p>
           <a href="/login" style={link}>I already have an account</a>
         </section>
         <section style={sec}>

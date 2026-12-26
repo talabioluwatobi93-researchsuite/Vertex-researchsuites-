@@ -1,4 +1,5 @@
 'use client'
+import PriceTag from '@/components/PriceTag'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
@@ -35,7 +36,7 @@ export default function StartFree(props: any) {
   return <div className="vx-light"><StartFreeInner {...props} /><div className="vx-perks">
 <h2><strong>Premium-quality results in minutes, not hours or days.</strong></h2>
 <p>Fast, clear and simple analysis, prepared from the data you provide.</p>
-<h3><strong>What you get when you unlock (₦10,000)</strong></h3>
+<h3><strong>What you get when you unlock (<PriceTag />)</strong></h3>
 <p>✓ Full results for the tests you select</p>
 <p>✓ Clear tables and coloured charts in APA-style layout</p>
 <p>✓ Plain explanations under your tables, from your own results</p>
