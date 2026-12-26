@@ -1,4 +1,5 @@
 'use client'
+import LockedPreview from '@/components/LockedPreview'
 import { useMemo, useEffect, useState } from 'react'
 import BackToDashboard from '@/components/BackToDashboard'
 import { useParams, useRouter } from 'next/navigation'
@@ -502,11 +503,9 @@ export default function ResultsPage() {
     return (
       <div style={{ maxWidth: '600px', margin: '0 auto', padding: '80px 20px', textAlign: 'center' }}>
         <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#333333', marginBottom: '12px' }}>
-          Your results are sealed in your Vault
+          Your analysis is ready
         </h2>
-        <p style={{ fontSize: '14px', color: '#777777', lineHeight: 1.6 }}>
-          Your analysis is complete and stored securely. Pay the remaining balance in your Vault to unlock it.
-        </p>
+        <LockedPreview />
       </div>
     )
   }
@@ -518,7 +517,7 @@ export default function ResultsPage() {
           Your data is ready for analysis
         </h2>
         <p style={{ fontSize: '14px', color: '#777777', lineHeight: 1.6, marginBottom: '20px' }}>
-          The full analysis will run now and be sealed in your Vault.
+          The full analysis will run now and you will see a free preview.
         </p>
         <button
           onClick={handleProceed}

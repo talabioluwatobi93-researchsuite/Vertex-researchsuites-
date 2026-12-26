@@ -15,17 +15,23 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Please log in to continue.' }, { status: 401 })
 
     let itemId = ''
+    let sessionId = ''
     try {
       const b = await req.json()
       itemId = String((b && b.item_id) || '')
+      sessionId = String((b && b.session_id) || '')
     } catch {}
+    if (UUID_RE.test(sessionId)) {
+      const { data: found } = await db.from('vault_items').select('id').eq('session_id', sessionId).eq('user_id', user.id).in('status', ['locked', 'expired']).limit(1)
+      itemId = found && found[0] ? String(found[0].id) : ''
+    }
     if (!UUID_RE.test(itemId)) {
       return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     }
 
     const { data: item, error: iErr } = await db
       .from('vault_items')
-      .select('id, status')
+      .select('id, status, balance_amount')
       .eq('id', itemId)
       .eq('user_id', user.id)
       .maybeSingle()
@@ -54,6 +60,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       ready: true,
+      item_id: itemId,
+      balance: Number(item.balance_amount),
+      expired: item.status === 'expired',
       sampleSize: n(res.sampleSize),
       demographics: freq.slice(0, 2).map((t: any) => ({
         name: String(t.name || ''),

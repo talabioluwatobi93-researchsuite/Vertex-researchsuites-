@@ -1,5 +1,6 @@
 "use client";
 
+import StartFree from "@/components/StartFree";
 import FeaturePackage from "@/components/FeaturePackage";
 
 export default function QuantPricingPage() {
@@ -33,7 +34,7 @@ export default function QuantPricingPage() {
           <div style={{ fontSize: '15px', fontWeight: 700, color: '#333333', marginBottom: '6px' }}>Prefer to pay 10% now?</div>
           <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
             Start free: upload your data and see part of your results in your Locked Vault. Pay only when you want the full results and download.</p>
-          <a href="/vault" style={{ color: '#333333', fontWeight: 600, fontSize: '13px' }}>Open the Locked Vault</a>
+          <StartFree />
         </div>
       </div>
     )}
