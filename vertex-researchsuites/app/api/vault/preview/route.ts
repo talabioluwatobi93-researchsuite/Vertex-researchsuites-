@@ -47,12 +47,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, ready: false })
     }
     const n = (v: any) => (typeof v === 'number' && isFinite(v) ? v : null)
+    const res: any = pl.results
+    const freq: any[] = Array.isArray(res.frequencyTables) ? res.frequencyTables : []
+    const desc: any[] = Array.isArray(res.descriptives) ? res.descriptives : []
+    // Only the free part is sent. Locked results never leave the server.
     return NextResponse.json({
       ok: true,
-      ready: !!pl.interpretation,
-      sampleSize: n(pl.results.sampleSize),
-      excludedRows: n(pl.results.excludedRows),
-      tablesAnalysed: Object.keys(pl.table_interpretations || {}).length,
+      ready: true,
+      sampleSize: n(res.sampleSize),
+      demographics: freq.slice(0, 2).map((t: any) => ({
+        name: String(t.name || ''),
+        rows: (t.rows || []).map((r: any) => ({ label: String(r.label), frequency: n(r.frequency), percent: n(r.percent) })),
+      })),
+      descriptives: desc.map((d: any) => ({ name: String(d.name || ''), n: n(d.n), mean: n(d.mean), sd: n(d.sd) })),
     })
   } catch (e: any) {
     console.error('vault preview error:', String((e && e.message) || 'unknown').slice(0, 200))

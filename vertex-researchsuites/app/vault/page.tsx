@@ -56,7 +56,7 @@ export default function VaultPage() {
         return
       }
       if (!res.ok || !d.job_id) {
-        setError(d.error || 'Could not start the deposit.')
+        setError(d.error || 'Could not start. Please try again.')
         setConfirmDeposit(false)
         return
       }
@@ -132,14 +132,13 @@ export default function VaultPage() {
         <div style={card}>
           <div style={{ fontSize: '15px', fontWeight: 700, color: '#333333', marginBottom: '6px' }}>Start a Quantitative Analysis</div>
           <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
-            Pay a deposit now, upload your data, and the full analysis runs and is sealed in your Vault. You pay the rest only when you unlock it.
-          </p>
+            Start free: upload your data and see part of your results. Pay only when you want the full results and download.</p>
           {!confirmDeposit ? (
-            <button style={btn} onClick={() => setConfirmDeposit(true)}>Start deposit</button>
+            <button style={btn} onClick={() => setConfirmDeposit(true)}>Start free</button>
           ) : (
             <div>
-              <p style={{ fontSize: '13px', color: '#333333', margin: '0 0 10px' }}>The deposit is taken from your wallet right now. Continue?</p>
-              <button style={btn} disabled={busy === 'deposit'} onClick={startDeposit}>Yes, take the deposit</button>
+              <p style={{ fontSize: '13px', color: '#333333', margin: '0 0 10px' }}>Nothing is taken from your wallet now. You can have one unpaid analysis at a time, kept for 7 days.</p>
+              <button style={btn} disabled={busy === 'deposit'} onClick={startDeposit}>Yes, start free</button>
               <button style={btnLight} disabled={busy === 'deposit'} onClick={() => setConfirmDeposit(false)}>Cancel</button>
             </div>
           )}
@@ -169,10 +168,54 @@ export default function VaultPage() {
               </p>
             )}
             {pv && (
-              <div style={{ backgroundColor: '#F7F7F5', borderRadius: '10px', padding: '12px', marginBottom: '10px', fontSize: '13px', color: '#333333' }}>
-                {pv.ready
-                  ? 'Analysis finished. Sample size: ' + (pv.sampleSize ?? 'n/a') + ' · Excluded rows: ' + (pv.excludedRows ?? 'n/a') + ' · Tables analysed: ' + (pv.tablesAnalysed ?? 0)
-                  : 'Your analysis is still being prepared.'}
+              <div style={{ backgroundColor: '#F7F7F5', borderRadius: '10px', padding: '12px', marginBottom: '10px', fontSize: '13px', color: '#333333', overflowX: 'auto' }}>
+                {!pv.ready ? 'Your analysis is still being prepared.' : (
+                  <div>
+                    <p style={{ fontWeight: 700, margin: '0 0 8px' }}>Free preview</p>
+                    {(pv.demographics || []).map((t: any, ti: number) => {
+                      const colours = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC']
+                      let total = 0
+                      const stops = t.rows.map((r: any, i: number) => {
+                        const from = total
+                        total += Number(r.percent) || 0
+                        return colours[i % 10] + ' ' + from + '% ' + total + '%'
+                      }).join(', ')
+                      return (
+                        <div key={ti} style={{ marginBottom: '16px' }}>
+                          <p style={{ fontWeight: 600, margin: '0 0 6px' }}>{t.name}</p>
+                          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                            <tbody>
+                              {t.rows.map((r: any, i: number) => (
+                                <tr key={i} style={{ borderBottom: '1px solid #DDDDDD' }}>
+                                  <td style={{ padding: '4px' }}><span style={{ display: 'inline-block', width: '10px', height: '10px', marginRight: '6px', backgroundColor: colours[i % 10] }} />{r.label}</td>
+                                  <td style={{ padding: '4px', textAlign: 'right' }}>{r.frequency}</td>
+                                  <td style={{ padding: '4px', textAlign: 'right' }}>{Number(r.percent).toFixed(1)}%</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <div style={{ width: '150px', height: '150px', borderRadius: '50%', margin: '10px auto', background: 'conic-gradient(' + stops + ')' }} />
+                        </div>
+                      )
+                    })}
+                    {(pv.descriptives || []).length > 0 && (
+                      <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '14px' }}>
+                        <thead><tr><th style={{ textAlign: 'left' }}>Variable</th><th>N</th><th>Mean</th><th>SD</th></tr></thead>
+                        <tbody>
+                          {pv.descriptives.map((d: any, i: number) => (
+                            <tr key={i} style={{ borderBottom: '1px solid #DDDDDD', textAlign: 'center' }}>
+                              <td style={{ textAlign: 'left', padding: '4px' }}>{d.name}</td><td>{d.n}</td><td>{Number(d.mean).toFixed(2)}</td><td>{Number(d.sd).toFixed(2)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                    <div aria-hidden style={{ filter: 'blur(5px)', userSelect: 'none' }}>
+                      {[90, 70, 80, 60, 85, 75].map((w, i) => (<div key={i} style={{ width: w + '%', height: '12px', margin: '8px 0', borderRadius: '4px', backgroundColor: '#BBBBBB' }} />))}
+                    </div>
+                    <p style={{ fontWeight: 700, textAlign: 'center' }}>The remaining tables, charts, explanations and download are locked. Pay to unlock.</p>
+                  </div>
+                )}
               </div>
             )}
             {notes[it.id] && <p style={{ color: '#C0392B', fontSize: '13px', margin: '0 0 10px' }}>{notes[it.id]}</p>}
