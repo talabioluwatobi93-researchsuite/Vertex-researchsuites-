@@ -35,3 +35,10 @@ vercel-live-feedback,
 .vx-light { background: #ffffff; color: #111111; border-radius: 12px; padding: 12px; }
 .vx-light * { color: #111111 !important; }
 .vx-light:empty { display: none; }
+
+/* vx-wide */
+.vx-perks { max-width: 420px; margin: 20px auto 0; line-height: 1.6; }
+.vx-perks p { margin-top: 8px; }
+.vx-perks:first-child { display: none; }
+.vx-light > div:not(.vx-perks), .vx-light > div:not(.vx-perks) > div { max-width: 900px !important; }
+.vx-light table { width: 100% !important; }
