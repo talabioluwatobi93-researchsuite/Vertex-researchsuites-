@@ -1,3 +1,4 @@
+import { autoInterpret } from "@/lib/autoInterpret";
 import { factsForTable } from '@/lib/quantFacts'
 import { requireSessionAccess } from '@/lib/sessionAuth'
 export const maxDuration = 60;
@@ -293,6 +294,7 @@ export async function POST(req: Request) {
         assigned.set(idx, cands[0].text);
       }
     });
+    tableGroupsB.forEach((g: any, idx: number) => { if (g.source || /pilot/i.test(String(g.title))) assigned.set(idx, autoInterpret(g, session.results)); });
     const untitled = tableGroupsB.filter((_, idx) => !assigned.has(idx)).map((g) => g.title);
     if (untitled.length > 0) console.warn("Doc B: tables without a matched interpretation:", JSON.stringify(untitled));
     // ---- Phase 3 guarantee: an interpretation under EVERY table, keyed by position not title ----
