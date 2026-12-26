@@ -11,7 +11,7 @@ const gold = { backgroundColor: '#D4AF37', color: '#333333', border: 'none', bor
 
 const colours = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC']
 
-export default function LockedPreview() {
+function LockedPreviewInner() {
   const id = String(useParams()?.id || '')
   const [pv, setPv] = useState<any>(null)
   const [note, setNote] = useState('')
@@ -85,4 +85,8 @@ export default function LockedPreview() {
       {note && <p style={{ color: '#C0392B' }}>{note}</p>}
     </div>
   )
+}
+
+export default function LockedPreview(props: any) {
+  return <div className="vx-light"><LockedPreviewInner {...props} /></div>
 }

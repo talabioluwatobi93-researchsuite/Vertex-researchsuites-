@@ -8,7 +8,7 @@ async function headers() {
 }
 const gold = { backgroundColor: '#D4AF37', color: '#333333', border: 'none', borderRadius: '10px', padding: '14px', fontSize: '14px', fontWeight: 700, width: '100%', cursor: 'pointer' } as const
 
-export default function StartFree() {
+function StartFreeInner() {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   async function start() {
@@ -29,4 +29,8 @@ export default function StartFree() {
       {note && note !== 'limit' && <span style={{ display: 'block', marginTop: '8px', color: '#C0392B' }}>{note}</span>}
     </span>
   )
+}
+
+export default function StartFree(props: any) {
+  return <div className="vx-light"><StartFreeInner {...props} /></div>
 }

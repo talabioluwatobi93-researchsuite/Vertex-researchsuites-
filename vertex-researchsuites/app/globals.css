@@ -31,3 +31,7 @@ vercel-live-feedback,
 [data-vercel-toolbar],
 #__vercel_toolbar,
 [id^="vercel-toolbar"] { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+
+.vx-light { background: #ffffff; color: #111111; border-radius: 12px; padding: 12px; }
+.vx-light * { color: #111111 !important; }
+.vx-light:empty { display: none; }
