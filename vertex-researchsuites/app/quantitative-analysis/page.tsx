@@ -204,12 +204,18 @@ export default function QuantitativeAnalysisUploadPage() {
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokD },
           body: JSON.stringify({ action: 'done', jobId: vaultJobId, sessionId: session.id }),
         })
-        if (vaultJobId && dr.status === 409) {
+        if (vaultJobId && !dr.ok) {
           setErrorMsg('We could not link your upload to your Vault item. Please press Continue again.')
           setLoading(false)
           return
         }
-      } catch {}
+      } catch {
+        if (vaultJobId) {
+          setErrorMsg('We could not secure your upload. Please press Continue again.')
+          setLoading(false)
+          return
+        }
+      }
       if (Number(qPrice) > 0) alert("Purchase successful. Please visit the Purchase History feature to access your receipt.");
       router.push(`/quantitative-analysis/${session.id}/response-rate`)
     } catch (err) {

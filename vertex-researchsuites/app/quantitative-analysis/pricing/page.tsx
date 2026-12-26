@@ -1,12 +1,10 @@
-"use client";
-
-import StartFree from "@/components/StartFree";
 import FeaturePackage from "@/components/FeaturePackage";
+import QuantStart from "@/components/QuantStart";
 
-export default function QuantPricingPage() {
+export default function Page() {
   return (
-    <>
-    <FeaturePackage
+    <QuantStart>
+      <FeaturePackage
       title="Quantitative Data Analysis"
       intro="Upload your data and get a full analysis written for your project."
       items={[
@@ -28,16 +26,6 @@ export default function QuantPricingPage() {
       chargeFeature="quant_new_analysis"
       chargeDescription="Quantitative Data Analysis"
     />
-    {process.env.NEXT_PUBLIC_VAULT_ENABLED === 'true' && (
-      <div style={{ maxWidth: '700px', margin: '0 auto', padding: '0 16px 32px' }}>
-        <div style={{ border: '1px solid #EEEEEE', borderRadius: '12px', padding: '16px', backgroundColor: '#FFFFFF' }}>
-          <div style={{ fontSize: '15px', fontWeight: 700, color: '#333333', marginBottom: '6px' }}>Prefer to pay 10% now?</div>
-          <p style={{ fontSize: '13px', color: '#777777', margin: '0 0 10px' }}>
-            Start free: upload your data and see part of your results in your Locked Vault. Pay only when you want the full results and download.</p>
-          <StartFree />
-        </div>
-      </div>
-    )}
-    </>
+    </QuantStart>
   );
 }

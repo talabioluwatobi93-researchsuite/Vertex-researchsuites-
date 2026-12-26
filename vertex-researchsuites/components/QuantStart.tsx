@@ -1,0 +1,28 @@
+'use client'
+import { useEffect, useState, type ReactNode } from 'react'
+import { supabase } from '@/lib/supabase'
+import StartFree from '@/components/StartFree'
+
+export default function QuantStart({ children }: { children: ReactNode }) {
+  const [granted, setGranted] = useState<boolean | null>(null)
+  const [price, setPrice] = useState<number | null>(null)
+  useEffect(() => {
+    (async () => {
+      const g = await supabase.rpc('grant_available', { p_feature: 'quant_new_analysis' })
+      const p = await supabase.from('feature_pricing').select('price').eq('feature_name', 'quant_new_analysis').maybeSingle()
+      setPrice(p.data ? Number(p.data.price) : null)
+      setGranted(g.data === true)
+    })()
+  }, [])
+  if (granted === null) return <p style={{ padding: '24px', textAlign: 'center' }}>Loading...</p>
+  if (granted) return <>{children}</>
+  return (
+    <div style={{ maxWidth: '420px', margin: '0 auto', padding: '24px 20px', color: '#333333' }}>
+      <h1 style={{ fontSize: '22px', fontWeight: 700 }}>Quantitative Analysis</h1>
+      <p>Upload your data and run your analysis free. You will see your first demographic tables, pie charts and descriptive statistics.</p>
+      <p>Pay only when you want the full results and download{price ? ': \u20A6' + price.toLocaleString() : ''}.</p>
+      <StartFree />
+      <p style={{ fontSize: '13px', color: '#777777' }}>One unpaid analysis at a time, kept for 7 days.</p>
+    </div>
+  )
+}
