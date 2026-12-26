@@ -1,3 +1,4 @@
+import { codeDiscussion } from '@/lib/codeDiscussion';
 import { autoInterpret } from "@/lib/autoInterpret";
 import { factsForTable } from '@/lib/quantFacts'
 import { requireSessionAccess } from '@/lib/sessionAuth'
@@ -446,6 +447,7 @@ export async function POST(req: Request) {
       }
     }
 
+    discussion = codeDiscussion((session as any).results, (session as any).research_framework?.hypotheses) || discussion;
     // Append overall discussion at the end of Doc B
     if (discussion) {
       docBChildren.push(new Paragraph({ text: "Discussion", heading: "Heading1" as any, spacing: { before: 400, after: 200 } }));
