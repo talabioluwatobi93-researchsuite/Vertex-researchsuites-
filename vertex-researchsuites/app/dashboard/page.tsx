@@ -15,7 +15,7 @@ type BannerMessage = {
   message_text: string
 }
 
-export default function Dashboard() {
+function DashboardInner() {
   const router = useRouter()
   const [firstName, setFirstName] = useState('')
 
@@ -352,5 +352,14 @@ export default function Dashboard() {
       <FeedbackForm />
     </div>
     </div>
+  )
+}
+
+export default function DashboardWithVault() {
+  return (
+    <>
+      <a href="/vault" style={{ display: 'block', margin: '12px', padding: '14px', borderRadius: '10px', background: '#D4AF37', color: '#111111', fontWeight: 700, textAlign: 'center' }}>My Locked Analyses (pay and unlock)</a>
+      <DashboardInner />
+    </>
   )
 }
