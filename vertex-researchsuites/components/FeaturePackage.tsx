@@ -82,6 +82,10 @@ export default function FeaturePackage({ title, intro, items, featureKey, nextHr
   }, [featureKey, router]);
 
   async function accept() {
+    if (featureKey === "data_cleaning") {
+      const { data: free }: any = await supabase.rpc("claim_free_cleaning");
+      if (free) { router.replace(nextHref + "?job=" + free); return; }
+    }
     if (!chargeFeature || !price || price <= 0) {
       router.replace(nextHref);
       return;

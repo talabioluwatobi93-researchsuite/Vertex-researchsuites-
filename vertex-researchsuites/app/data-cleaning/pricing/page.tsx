@@ -1,8 +1,9 @@
+import FreeCleaningNote from '@/components/FreeCleaningNote'
 "use client";
 
 import FeaturePackage from "@/components/FeaturePackage";
 
-export default function DataCleaningPricingPage() {
+function DataCleaningPricingPage() {
   return (
     <FeaturePackage
       title="Quantitative Data Cleaning"
@@ -20,4 +21,8 @@ export default function DataCleaningPricingPage() {
       chargeDescription="Quantitative Data Cleaning"
     />
   );
+}
+
+export default function CleaningPricing() {
+  return (<><FreeCleaningNote /><DataCleaningPricingPage /></>)
 }

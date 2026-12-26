@@ -32,6 +32,11 @@ export default function QuantStart({ children }: { children: ReactNode }) {
 <p>✓ Repeat runs: up to 5 for regression, up to 3 for t-test, ANOVA, Mann-Whitney, Kruskal-Wallis and moderation</p>
 <p>✓ Editable report to download</p>
 </div>
+<div style={{ marginTop: 24, lineHeight: 1.6, color: '#111111' }}>
+<p><strong>Does your spreadsheet contain word answers?</strong></p>
+<p>Use Quantitative Data Cleaning to turn them into numbers. Your first 3 cleanings are free.</p>
+<a href="/data-cleaning/pricing" style={{ display: 'block', marginTop: 12, padding: 14, borderRadius: 10, background: '#D4AF37', textAlign: 'center', fontWeight: 700 }}>Start cleaning</a>
+</div>
     </div>
   )
 }
