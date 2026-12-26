@@ -20,6 +20,12 @@ export default function Home() {
           <a href="/signup" style={btn}>Start free</a>
           <p style={p}>Full results: <PriceTag /></p>
           <a href="/login" style={link}>I already have an account</a>
+          <div style={{ marginTop: 24, padding: 16, border: '2px solid #D4AF37', borderRadius: 10 }}>
+            <p><strong>Academic review</strong></p>
+            <p style={p}>“Having personally used Vertex Researchsuite software and explored its various features, I am impressed by its functionality, user-friendliness and suitability for academic and professional research.”</p>
+            <p style={p}><strong>Prof. R. M. Adisa</strong><br />HOD, Mass Communication<br />University of Ilorin, Nigeria<br />October 2026</p>
+            <a href="/academic-review" style={link}>Read the full review</a>
+          </div>
         </section>
         <section style={sec}>
           <h2 style={h2}>Services</h2>

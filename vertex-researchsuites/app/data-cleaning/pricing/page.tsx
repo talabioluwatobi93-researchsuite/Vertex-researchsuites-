@@ -1,5 +1,5 @@
-import FreeCleaningNote from '@/components/FreeCleaningNote'
 "use client";
+import FreeCleaningNote from '@/components/FreeCleaningNote'
 
 import FeaturePackage from "@/components/FeaturePackage";
 

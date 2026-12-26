@@ -27,7 +27,7 @@ export default function AcademicReview() {
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.15)", marginTop: 28, paddingTop: 14 }}>
           <p style={{ color: GOLD, fontWeight: 700, margin: 0 }}>Prof. R. M. Adisa</p>
           <p style={{ color: "#e6ecf5", fontSize: 14, margin: "2px 0 0" }}>HOD, Mass Communication</p>
-          <p style={{ color: "#e6ecf5", fontSize: 14, margin: 0 }}>University of Ilorin, Nigeria</p>
+          <p style={{ color: "#e6ecf5", fontSize: 14, margin: 0 }}>University of Ilorin, Nigeria<br />October 2026</p>
         </div>
         <Link href="/signup" style={{ display: "block", background: GOLD, color: "#333333", fontWeight: 700, padding: "14px", borderRadius: 10, textDecoration: "none", textAlign: "center", marginTop: 20 }}>Accept and Sign up</Link>
       </div>
