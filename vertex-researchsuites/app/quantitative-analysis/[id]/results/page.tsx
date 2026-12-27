@@ -203,6 +203,31 @@ export default function ResultsPage() {
         return
       }
 
+      const check = await fetch('/api/quantitative-analysis/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: id })
+      })
+      const checkData = await check.json()
+      if (!check.ok) {
+        setErrorMsg(checkData.error || 'Could not open your results.')
+        return
+      }
+      if (checkData.locked) {
+        setStatus(checkData.done ? 'sealed' : 'locked-ready')
+        return
+      }
+      setResults(finalResults)
+      setInterpretation(finalInterpretation || '')
+      setDiscussion(finalDiscussion || '')
+      if (session?.results_revealed) {
+        setRevealed(true)
+        setStatus('done')
+        void downloadWordFiles()
+      } else {
+        setStatus('awaiting-interpretation')
+      }
+
     } catch (e: any) {
       setErrorMsg(e.message || 'Something went wrong.')
     }
@@ -453,7 +478,7 @@ export default function ResultsPage() {
 
     setStatus('done')
     setRevealed(true)
-    if (!sessionCheck?.results_revealed) { void downloadWordFiles() }
+    void downloadWordFiles()
   }
 
   if (errorMsg) {
