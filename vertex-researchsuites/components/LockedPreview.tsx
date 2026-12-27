@@ -40,7 +40,7 @@ function LockedPreviewInner() {
   if (!pv) return <p>{note || 'Loading your free preview...'}</p>
   if (!pv.ready) return <p>Your analysis is still being prepared. Please refresh shortly.</p>
   return (
-    <div style={{ textAlign: 'left', fontSize: '13px', color: '#333333', overflowX: 'auto' }}>
+    <div style={{ width: '100%', maxWidth: 900, margin: '0 auto', fontSize: 16 }}>
       <p style={{ fontWeight: 700 }}>Free preview</p>
       {(pv.demographics || []).map((t: any, ti: number) => {
         let total = 0
@@ -88,5 +88,10 @@ function LockedPreviewInner() {
 }
 
 export default function LockedPreview(props: any) {
-  return <div className="vx-light"><LockedPreviewInner {...props} /></div>
+  return (
+    <div className="vx-light" style={{ position: 'fixed', inset: 0, zIndex: 40, overflowY: 'auto', background: '#ffffff', color: '#111111', colorScheme: 'light', padding: '16px 10px 40px' }}>
+      <a href="/dashboard" style={{ display: 'inline-block', marginBottom: 12, color: '#0B2A5B', fontWeight: 700 }}>← Back to dashboard</a>
+      <LockedPreviewInner {...props} />
+    </div>
+  )
 }

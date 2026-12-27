@@ -85,6 +85,8 @@ export async function POST(req: NextRequest) {
     const duplicateInfo = cleaningConfig.duplicates || { row_indexes: [], action: 'excluded' }
     const textMappings = cleaningConfig.text_mappings || {}
     const demographicMappings = cleaningConfig.demographic_mappings || {}
+    const vxSeen: Record<string, Record<string, string>> = {}
+    const vxName = (col: any, v: any): string => { const k = String(v ?? '').trim(); return vxSeen[String(col)]?.[k] ?? (demographicMappings as any)[col]?.[k] ?? k }
     const straightLining = cleaningConfig.straight_lining || { detected_row_indexes: [], action: 'excluded' }
 
     const excludedRowIndexes = new Set<number>()
@@ -186,6 +188,7 @@ export async function POST(req: NextRequest) {
         const merged = new Map<string, { label: string; count: number }>()
         Object.entries(counts).forEach(([rawLabel, count]) => {
           const label = String((demographicMappings[col] || demographicMappings[String(col)] || {})[rawLabel] || reverseMap[rawLabel] || rawLabel).trim().replace(/\s+/g, ' ')
+          ;(vxSeen[String(col)] ||= {})[String(rawLabel).trim()] = label
           const hit = merged.get(label.toLowerCase())
           if (hit) hit.count += count
           else merged.set(label.toLowerCase(), { label, count })
@@ -439,14 +442,14 @@ export async function POST(req: NextRequest) {
 
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
-        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[0]
-        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[1]
+        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[0]
+        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[1]
 
         const group1Scores: number[] = []
         const group2Scores: number[] = []
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (label === group1Label) group1Scores.push(score)
@@ -477,14 +480,14 @@ export async function POST(req: NextRequest) {
 
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
-        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[0]
-        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[1]
+        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[0]
+        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[1]
 
         const group1Scores: number[] = []
         const group2Scores: number[] = []
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (label === group1Label) group1Scores.push(score)
@@ -696,14 +699,14 @@ export async function POST(req: NextRequest) {
 
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
-        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[0]
-        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[1]
+        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[0]
+        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[1]
 
         const group1Scores: number[] = []
         const group2Scores: number[] = []
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (label === group1Label) group1Scores.push(score)
@@ -735,14 +738,14 @@ export async function POST(req: NextRequest) {
 
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
-        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[0]
-        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)))[1]
+        const group1Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[0]
+        const group2Label = Array.from(new Set(cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)))[1]
 
         const group1Scores: number[] = []
         const group2Scores: number[] = []
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (label === group1Label) group1Scores.push(score)
@@ -797,14 +800,14 @@ export async function POST(req: NextRequest) {
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
         const groupLabels = Array.from(new Set(
-          cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)
+          cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)
         )) as string[]
 
         const groupedScores: Record<string, number[]> = {}
         groupLabels.forEach((label) => { groupedScores[label] = [] })
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (groupedScores[label] !== undefined) groupedScores[label].push(score)
@@ -869,14 +872,14 @@ export async function POST(req: NextRequest) {
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
         const groupLabels = Array.from(new Set(
-          cleanedRows.map((r: any[]) => String(r[groupCol]).trim()).filter(Boolean)
+          cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol])).filter(Boolean)
         )) as string[]
 
         const groupedScores: Record<string, number[]> = {}
         groupLabels.forEach((label) => { groupedScores[label] = [] })
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (groupedScores[label] !== undefined) groupedScores[label].push(score)
@@ -941,14 +944,14 @@ export async function POST(req: NextRequest) {
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
         const groupLabels = Array.from(new Set(
-          cleanedRows.map((r: any[]) => String(r[groupCol]).trim())
+          cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol]))
         )).filter(Boolean) as string[]
 
         const groupedScores: Record<string, number[]> = {}
         groupLabels.forEach((label) => { groupedScores[label] = [] })
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (groupedScores[label] !== undefined) groupedScores[label].push(score)
@@ -982,14 +985,14 @@ export async function POST(req: NextRequest) {
       if (groupConstruct && outcomeConstruct) {
         const groupCol = groupConstruct.columnIndexes[0]
         const groupLabels = Array.from(new Set(
-          cleanedRows.map((r: any[]) => String(r[groupCol]).trim())
+          cleanedRows.map((r: any[]) => vxName(groupCol, r[groupCol]))
         )).filter(Boolean) as string[]
 
         const groupedScores: Record<string, number[]> = {}
         groupLabels.forEach((label) => { groupedScores[label] = [] })
 
         cleanedRows.forEach((row: any[]) => {
-          const label = String(row[groupCol]).trim()
+          const label = vxName(groupCol, row[groupCol])
           const score = getConstructScore(row, outcomeConstruct, textMappings)
           if (score === null) return
           if (groupedScores[label] !== undefined) groupedScores[label].push(score)

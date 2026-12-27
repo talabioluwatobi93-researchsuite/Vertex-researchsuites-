@@ -50,7 +50,7 @@ export const content: ManualContent = {
     ] },
     { t: "p", text: "Response rate screen. The app then asks how your questionnaire was given out:" },
     { t: "ul", items: [
-      "Choose the Method of administration (e.g. Physical copies or Google Forms).",
+      "Enter the number of questionnaires distributed and returned (optional).",
       "Type the location and the count given out. Tap + Add another location if you used more than one. The total is added for you.",
       "Type the Total number returned. The app calculates your response rate (for example, 432 given out and 401 returned = 92.8%).",
       "Tap Continue."

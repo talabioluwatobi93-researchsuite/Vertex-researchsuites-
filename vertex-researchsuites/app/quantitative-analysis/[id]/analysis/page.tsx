@@ -603,6 +603,7 @@ export default function AnalysisTypePage() {
         </p>
       </div>
 
+      <p style={{ padding: 12, border: '2px solid #D4AF37', borderRadius: 8, fontWeight: 700 }}>Always tick Descriptive Analysis, even if it is not suggested. It is the foundation of your study.</p>
       {Object.keys(ANALYSIS_INFO).map((type) => {
         const info = ANALYSIS_INFO[type as AnalysisType]
         const avail = availability[type as AnalysisType]
