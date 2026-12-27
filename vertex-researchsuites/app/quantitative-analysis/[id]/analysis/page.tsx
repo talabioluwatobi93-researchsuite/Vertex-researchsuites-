@@ -790,11 +790,13 @@ export default function AnalysisTypePage() {
 <span style={{ color: '#555555', fontSize: '12px' }}>{c.name}</span>
 </label>
 ))}
+{(!run.dvId || (!run.same && run.ivIds.length === 0)) && (<p style={{ color: '#B00020' }}>Choose the dependent variable and at least one independent variable, or this run will be skipped.</p>)}
+{run.dvId !== '' && run.dvId === regDvIds[0] && (run.same || (run.ivIds.length === regIvIds.length && run.ivIds.every((x) => regIvIds.includes(x)))) && (<p style={{ color: '#B00020' }}>This run is the same as Run 1. Choose a different variable.</p>)}
 <button type="button" onClick={() => setRegRuns(regRuns.filter((_, j) => j !== ri))} style={{ marginTop: '6px', fontSize: '12px', background: 'none', border: 'none', color: '#B00B00', cursor: 'pointer', padding: 0 }}>Remove this run</button>
 </div>
 ))}
 {Math.max(regDvIds.length - 1, 0) + regRuns.length < 4 && (
-<button type="button" onClick={() => setRegRuns([...regRuns, { dvId: '', ivIds: [], same: true }])} style={{ fontSize: '12px', padding: '6px 10px', borderRadius: '6px', border: '1px solid #D4AF37', background: '#FFFFFF', color: '#333333', cursor: 'pointer' }}>+ Add another regression run</button>
+<button type="button" onClick={() => setRegRuns([...regRuns, { dvId: '', ivIds: [], same: false }])} style={{ fontSize: '12px', padding: '6px 10px', borderRadius: '6px', border: '1px solid #D4AF37', background: '#FFFFFF', color: '#333333', cursor: 'pointer' }}>+ Add another regression run</button>
 )}
 </div>
 

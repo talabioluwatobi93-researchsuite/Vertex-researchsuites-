@@ -448,7 +448,9 @@ export async function POST(req: Request) {
       }
     }
 
-    discussion = codeDiscussion((session as any).results, (session as any).research_framework?.hypotheses) || discussion;
+    const coded = codeDiscussion((session as any).results, (session as any).research_framework?.hypotheses);
+    const at = String(discussion || '').indexOf('Suggested Reading');
+    if (coded) discussion = coded + (at >= 0 ? '\n' + String(discussion).slice(at) : '');
     // Append overall discussion at the end of Doc B
     if (discussion) {
       docBChildren.push(new Paragraph({ text: "Discussion", heading: "Heading1" as any, spacing: { before: 400, after: 200 } }));

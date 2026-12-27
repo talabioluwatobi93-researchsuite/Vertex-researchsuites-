@@ -2,7 +2,7 @@ type R = any
 const p3 = (p: number) => (p < 0.001 ? 'p < .001' : 'p = ' + p.toFixed(3).replace(/^0/, ''))
 
 export function codeDiscussion(results: R, hypotheses: R): string {
-  const list: R[] = Array.isArray(hypotheses) ? hypotheses : []
+  const list: R[] = Array.isArray(hypotheses) ? hypotheses : String(hypotheses ?? '').split('\n').map((x) => x.replace(/^\s*H\d+\s*[:.)-]\s*/i, '').trim()).filter(Boolean)
   const regs: R[] = [results?.regression, ...(results?.regression_runs ?? [])].filter(Boolean)
   const matrix: R[] = results?.correlation?.matrix ?? []
   return list.map((h, i) => {
@@ -29,7 +29,9 @@ export function codeDiscussion(results: R, hypotheses: R): string {
       return decide(c.p, c.r, `There was a ${size} ${c.r < 0 ? 'negative' : 'positive'} correlation between ${names[0]} and ${names[1]}, r = ${c.r.toFixed(3)}, ${p3(c.p)}.`)
     }
     for (const g of regs) {
-      if (!has(g.dvName)) continue
+      const key = String(g.dvName).toLowerCase().split(' ')[0]
+      const near = key.length > 5 && low.includes(key) && !matrix.some((m) => m.name !== g.dvName && String(m.name).toLowerCase().startsWith(key))
+      if (!has(g.dvName) && !near) continue
       const ivs: string[] = (g.ivNames ?? []).filter(has)
       if (ivs.length === 1) {
         const c = (g.coefficients ?? []).find((x: R) => x.name === ivs[0])
