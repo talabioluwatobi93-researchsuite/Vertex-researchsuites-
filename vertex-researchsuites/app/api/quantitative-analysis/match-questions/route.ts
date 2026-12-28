@@ -16,7 +16,7 @@ export async function POST(req: Request) {
 
     const fw: any = s.research_framework || {}
     const lines = [fw.researchQuestions, fw.hypotheses]
-      .flatMap((x: any) => String(x || '').split('\n'))
+      .flatMap((x: any): any[] => (Array.isArray(x) ? x : String(x || '').split('\n'))).map((x: any) => String(x?.text ?? x))
       .map((x) => x.trim()).filter((x) => x.length > 8).slice(0, 12)
     const list: any[] = (s.constructs || []).filter((c: any) => c.role === 'IV' || c.role === 'DV')
     const key = JSON.stringify([lines, list.map((c) => c.id)])
