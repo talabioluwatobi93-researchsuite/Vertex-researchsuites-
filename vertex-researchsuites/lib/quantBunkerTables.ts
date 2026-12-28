@@ -160,7 +160,7 @@ export async function buildItemDescriptivesTables(
 
     const caption = `Item Descriptives for ${construct.constructName}`;
     const title = `Table ${tableNumber}. ${caption}`;
-    const headers = ["Item", "N", ...scalePoints.map(p => `Point ${p} (%)`), "Mean", "SD", "Overall %"];
+    const headers = ["Item", "N", ...scalePoints.map(p => `Point ${p} (%)`), "Mean", "SD", "%"];
 
     const rows = construct.items.map((item) => [
       item.label,

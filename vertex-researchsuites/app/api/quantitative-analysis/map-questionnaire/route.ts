@@ -61,14 +61,14 @@ export async function POST(req: NextRequest) {
     }
 
     const columnHeaders: string[] = session.column_headers
-    const sampleRows: any[][] = Array.isArray(session.raw_data) ? session.raw_data.slice(0, 5) : []
+    const sampleRows: any[][] = (() => { const seen = new Set<string>(); return (Array.isArray(session.raw_data) ? session.raw_data : []).filter((r: any[]) => { let fresh = false; r.forEach((v, i) => { const t = String(v ?? '').trim(); if (t.length < 30 && /^([0-9]{1,2}|[A-Za-z].*)$/.test(t) && !seen.has(i + ':' + t)) { seen.add(i + ':' + t); fresh = true } }); return fresh }).slice(0, 25) })()
 
     const prompt = `You are a research methodology assistant mapping a survey questionnaire to a raw data spreadsheet's columns.
 
 SPREADSHEET COLUMN HEADERS (in order):
 ${JSON.stringify(columnHeaders)}
 
-SAMPLE DATA ROWS (first 5, same column order, to see the raw coded values actually used):
+SAMPLE DATA ROWS (chosen to show the different answers, same column order, to see the raw coded values actually used):
 ${JSON.stringify(sampleRows)}
 
 QUESTIONNAIRE TEXT (extracted from the uploaded document):

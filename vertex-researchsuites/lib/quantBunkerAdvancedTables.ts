@@ -1,3 +1,4 @@
+import { Paragraph as VxNote, TextRun as VxText } from 'docx'
 import { Paragraph, Table } from "docx";
 import { makeTable as baseMakeTable, tableTitle, spacer, fmt as fmtBase, fmtP, TableGroup, CitationStyle, makeTableStyled } from "./quantBunkerDocx";
 
@@ -27,14 +28,14 @@ export function buildCorrelationTables(corr: any, tableNumber: number, citationS
 
   const pearsonTitle = `Table ${tableNumber}. Pearson Correlation Matrix`;
   const groups: TableGroup[] = [
-    { title: pearsonTitle, blocks: [tableTitle(pearsonTitle), makeTable(headers, buildRows(corr.matrix), true), spacer()] },
+    { title: pearsonTitle, blocks: [tableTitle(pearsonTitle), makeTable(headers, buildRows(corr.matrix), true), new VxNote({ children: [new VxText({ text: 'Note. * p < .05. ** p < .01. *** p < .001.', italics: true, size: 20 })] }), spacer()] },
   ];
 
   if (corr.spearmanMatrix) {
     const spearmanTitle = `Table ${tableNumber + 1}. Spearman's Rank Correlation Matrix`;
     groups.push({
       title: spearmanTitle,
-      blocks: [tableTitle(spearmanTitle), makeTable(headers, buildRows(corr.spearmanMatrix), true), spacer()],
+      blocks: [tableTitle(spearmanTitle), makeTable(headers, buildRows(corr.spearmanMatrix), true), new VxNote({ children: [new VxText({ text: 'Note. * p < .05. ** p < .01. *** p < .001.', italics: true, size: 20 })] }), spacer()],
     });
   }
 

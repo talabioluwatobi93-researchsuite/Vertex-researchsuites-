@@ -1,3 +1,4 @@
+import { confirmedItems, dropAnswered, researchAnswers } from '@/lib/researchAnswers';
 import { addFigureCaptions } from '@/lib/figureCaptions'
 import { codeDiscussion } from '@/lib/codeDiscussion';
 import { autoInterpret } from "@/lib/autoInterpret";
@@ -448,9 +449,17 @@ export async function POST(req: Request) {
       }
     }
 
+    const answered = confirmedItems(session);
+    if (answered.length) {
+      docBChildren.push(new Paragraph({ text: "Answers to Research Questions and Hypotheses", heading: "Heading1" as any, spacing: { before: 400, after: 200 } }));
+      for (const a of researchAnswers(session, tableGroupsB.map((g: any) => g.title))) {
+        docBChildren.push(new Paragraph({ children: [new TextRun({ text: a.heading, bold: true })], spacing: { before: 200, after: 120 } }));
+        for (const line of a.lines) docBChildren.push(new Paragraph({ text: line, spacing: { after: 120 } }));
+      }
+    }
     const coded = codeDiscussion((session as any).results, (session as any).research_framework?.hypotheses);
     const at = String(discussion || '').indexOf('Suggested Reading');
-    if (coded) discussion = coded + (at >= 0 ? '\n' + String(discussion).slice(at) : '');
+    if (coded) discussion = dropAnswered(coded, answered) + (at >= 0 ? '\n' + String(discussion).slice(at) : '');
     // Append overall discussion at the end of Doc B
     if (discussion) {
       docBChildren.push(new Paragraph({ text: "Discussion", heading: "Heading1" as any, spacing: { before: 400, after: 200 } }));

@@ -85,6 +85,7 @@ export async function POST(req: NextRequest) {
     const duplicateInfo = cleaningConfig.duplicates || { row_indexes: [], action: 'excluded' }
     const textMappings = cleaningConfig.text_mappings || {}
     const demographicMappings = cleaningConfig.demographic_mappings || {}
+    const qText = (col: any): string => String((session as any).questionnaire_mapping?.[columnHeaders[col]]?.questionText || '').trim() || String(columnHeaders[col] ?? '').replace(/^Q\d+_/, '')
     const vxSeen: Record<string, Record<string, string>> = {}
     const vxName = (col: any, v: any): string => { const k = String(v ?? '').trim(); return vxSeen[String(col)]?.[k] ?? (demographicMappings as any)[col]?.[k] ?? k }
     const straightLining = cleaningConfig.straight_lining || { detected_row_indexes: [], action: 'excluded' }
@@ -167,7 +168,7 @@ export async function POST(req: NextRequest) {
       }
       const cols: number[] = c.columnIndexes || []
       return cols.map((col) => {
-        const tableLabel = columnHeaders[col] || c.name
+        const tableLabel = qText(col) || c.name
         const counts: Record<string, number> = {}
         let validTotal = 0
         let missingCount = 0
@@ -334,7 +335,7 @@ export async function POST(req: NextRequest) {
           const ia = itemAnalysis(itCols.map((_: number, j: number) => itRows.map((r) => r[j])))
           if (ia) {
             const fx = (cell: any) => ({ r: cell.r === null ? null : r3(cell.r), p: cell.p === null ? null : r3(cell.p) })
-            const oneItems: any = { construct: itC.name, labels: itCols.map((ci: number) => columnHeaders[ci] || ('Item ' + ci)), n: ia.n, df: ia.df, matrix: ia.matrix.map((row: any[]) => row.map(fx)), itemTotal: ia.itemTotal.map(fx) }
+            const oneItems: any = { construct: itC.name, labels: itCols.map((ci: number) => qText(ci) || ('Item ' + ci)), n: ia.n, df: ia.df, matrix: ia.matrix.map((row: any[]) => row.map(fx)), itemTotal: ia.itemTotal.map(fx) }
             itemsListOut.push(oneItems)
             if (!itemsOut) itemsOut = oneItems
           }
@@ -1212,7 +1213,7 @@ export async function POST(req: NextRequest) {
         const overallPercent = m !== null ? r1((m / scaleMax) * 100) : null
 
         return {
-          label: columnHeaders[col] || `Item ${col}`,
+          label: qText(col) || `Item ${col}`,
           n,
           pointPercents,
           mean: m !== null ? r2(m) : null,

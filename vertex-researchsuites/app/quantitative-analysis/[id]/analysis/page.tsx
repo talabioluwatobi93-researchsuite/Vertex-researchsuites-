@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase';
 import TestRecommendation from '../../components/TestRecommendation'
+import HelpMeChoose from '../../components/HelpMeChoose'
 
 type AnalysisType = 'descriptive' | 'correlation' | 'regression' | 'ttest' | 'anova' | 'chisquare' | 'paired' | 'mannwhitney' | 'wilcoxon' | 'kruskalwallis' | 'twowayanova' | 'mediation' | 'moderation' | 'logistic'
 type Construct = { id: string; name: string; role: string; columnIndexes: number[] }
@@ -596,6 +597,20 @@ export default function AnalysisTypePage() {
 
       <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '16px', border: '1px solid #EEEEEE', marginBottom: '16px' }}>
         <p style={{ color: '#333333', fontSize: '13px', fontWeight: 600, marginBottom: '10px' }}>Your Constructs</p>
+              <HelpMeChoose sessionId={sessionId} onUse={(x: any) => {
+                setSelected((prev) => Array.from(new Set([...prev, 'descriptive' as AnalysisType, x.test as AnalysisType])))
+                if (x.test === 'correlation') {
+                  setCorrIvIds((p) => Array.from(new Set([...p, ...x.predictorIds])))
+                  setCorrDvIds((p) => Array.from(new Set([...p, x.outcomeId])))
+                } else if (!regDvIds.length) {
+                  setRegDvIds([x.outcomeId])
+                  setRegIvIds(x.predictorIds)
+                } else {
+                  const same = (d: string, ivs: string[]) => d === x.outcomeId && ivs.length === x.predictorIds.length && ivs.every((i) => x.predictorIds.includes(i))
+                  if (!same(regDvIds[0], regIvIds) && !regRuns.some((r) => same(r.dvId, r.ivIds)) && regRuns.length < 4)
+                    setRegRuns([...regRuns, { dvId: x.outcomeId, ivIds: x.predictorIds, same: false }])
+                }
+              }} />
               <TestRecommendation sessionId={sessionId} onSelect={(test) => setSelected((prev) => Array.from(new Set([...prev, test as AnalysisType])))} onManual={() => {}} />
         <p style={{ color: '#777777', fontSize: '12px', margin: 0 }}>
           {ivCount} Independent Variable{ivCount !== 1 ? 's' : ''} &middot; {dvCount} Dependent Variable{dvCount !== 1 ? 's' : ''}

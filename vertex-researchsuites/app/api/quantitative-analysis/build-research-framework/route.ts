@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 
     const { error: updateError } = await supabase
       .from('quantitative_analysis_sessions')
-      .update({ research_framework: researchFramework })
+      .update({ research_framework: { ...researchFramework, suggestions: ((await supabase.from('quantitative_analysis_sessions').select('research_framework').eq('id', sessionId).single()).data as any)?.research_framework?.suggestions } })
       .eq('id', sessionId)
 
     if (updateError) {
