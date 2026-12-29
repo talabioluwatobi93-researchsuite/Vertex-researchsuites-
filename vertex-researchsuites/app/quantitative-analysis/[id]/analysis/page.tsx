@@ -597,9 +597,91 @@ export default function AnalysisTypePage() {
 
       <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', padding: '16px', border: '1px solid #EEEEEE', marginBottom: '16px' }}>
         <p style={{ color: '#333333', fontSize: '13px', fontWeight: 600, marginBottom: '10px' }}>Your Constructs</p>
-              <HelpMeChoose sessionId={sessionId} onUse={(x: any) => {
+              <HelpMeChoose sessionId={sessionId} testFor={(id) => groupEligibleConstructs.some((c) => c.id === id) ? 'ttest' : groupEligibleConstructsAnova.some((c) => c.id === id) ? 'anova' : null} onUse={(x: any) => {
+                const tick = () => setSelected((prev) => Array.from(new Set([...prev, 'descriptive' as AnalysisType, x.test as AnalysisType])))
+                const inList = (l: any[], id: string) => l.some((c: any) => c.id === id)
+                if (x.test === 'paired' || x.test === 'wilcoxon') {
+                  const a = x.predictorIds[0], b = x.outcomeId, isP = x.test === 'paired'
+                  if (!inList(numericEligibleConstructs, a) || !inList(numericEligibleConstructs, b)) return false
+                  const c1 = isP ? pairedGroup1Id : wilcoxonGroup1Id
+                  const c2 = isP ? pairedGroup2Id : wilcoxonGroup2Id
+                  if (c1 && c2 && (c1 !== a || c2 !== b)) return false
+                  ;(isP ? setPairedGroup1Id : setWilcoxonGroup1Id)(a)
+                  ;(isP ? setPairedGroup2Id : setWilcoxonGroup2Id)(b)
+                  tick()
+                  return true
+                }
+                if (x.test === 'mannwhitney' || x.test === 'kruskalwallis') {
+                  const g = x.predictorIds[0], o = x.outcomeId, isM = x.test === 'mannwhitney'
+                  const g1 = isM ? mannwhitneyGroupId : kruskalGroupId
+                  const o1 = isM ? mannwhitneyOutcomeId : kruskalOutcomeId
+                  if (!g1 || !o1) {
+                    ;(isM ? setMannwhitneyGroupId : setKruskalGroupId)(g)
+                    ;(isM ? setMannwhitneyOutcomeId : setKruskalOutcomeId)(o)
+                  } else if (g1 !== g || o1 !== o) {
+                    const rows = [...((testExtra as any)[x.test] || [])]
+                    if (!rows.some((r: any) => r.g === g && r.o === o)) {
+                      const i = rows.findIndex((r: any) => !r.g && !r.o)
+                      if (i >= 0) rows[i] = { g, o }
+                      else if (rows.length < 2) rows.push({ g, o })
+                      else return false
+                      setTestExtra((p) => ({ ...p, [x.test]: rows }))
+                    }
+                  }
+                  tick()
+                  return true
+                }
+                if (x.test === 'twowayanova') {
+                  const [a, b] = x.predictorIds, o = x.outcomeId
+                  if (!inList(chisquareEligibleConstructs, a) || !inList(chisquareEligibleConstructs, b) || !inList(numericEligibleConstructs, o)) return false
+                  if (twowayFactorAId && twowayFactorBId && twowayOutcomeId && [twowayFactorAId, twowayFactorBId, twowayOutcomeId].join() !== [a, b, o].join()) return false
+                  setTwowayFactorAId(a)
+                  setTwowayFactorBId(b)
+                  setTwowayOutcomeId(o)
+                  tick()
+                  return true
+                }
+                if (x.test === 'chisquare') {
+                  const r = x.predictorIds[0], c = x.outcomeId
+                  if (![r, c].every((id) => chisquareEligibleConstructs.some((v: any) => v.id === id && v.distinctValues.length >= 2))) return false
+                  if (chisquareRowId && chisquareColId && (chisquareRowId !== r || chisquareColId !== c)) return false
+                  setChisquareRowId(r)
+                  setChisquareColId(c)
+                  setSelected((prev) => Array.from(new Set([...prev, 'descriptive' as AnalysisType, 'chisquare' as AnalysisType])))
+                  return true
+                }
+                if (x.test === 'mediation' || x.test === 'moderation') {
+                  const med = x.test === 'mediation'
+                  const p = x.predictorIds[0], m = x.midId, o = x.outcomeId
+                  const has = (l: any[], id: string) => l.some((c: any) => c.id === id)
+                  if (!has(roleEligibleConstructs, p) || !has(med ? numericEligibleConstructs : roleEligibleConstructs, m) || !has(numericEligibleConstructs, o)) return false
+                  const cur = med ? [mediationPredictorId, mediationMediatorId, mediationOutcomeId] : [moderationPredictorId, moderationModeratorId, moderationOutcomeId]
+                  if (cur.every(Boolean) && cur.join() !== [p, m, o].join()) return false
+                  ;(med ? setMediationPredictorId : setModerationPredictorId)(p)
+                  ;(med ? setMediationMediatorId : setModerationModeratorId)(m)
+                  ;(med ? setMediationOutcomeId : setModerationOutcomeId)(o)
+                  setSelected((prev) => Array.from(new Set([...prev, 'descriptive' as AnalysisType, x.test as AnalysisType])))
+                  return true
+                }
                 setSelected((prev) => Array.from(new Set([...prev, 'descriptive' as AnalysisType, x.test as AnalysisType])))
-                if (x.test === 'correlation') {
+                if (x.test === 'ttest' || x.test === 'anova') {
+                  const g = x.predictorIds[0], o = x.outcomeId, isT = x.test === 'ttest'
+                  const g1 = isT ? ttestGroupId : anovaGroupId
+                  const o1 = isT ? ttestOutcomeId : anovaOutcomeId
+                  if (!g1 || !o1) {
+                    ;(isT ? setTtestGroupId : setAnovaGroupId)(g)
+                    ;(isT ? setTtestOutcomeId : setAnovaOutcomeId)(o)
+                  } else if (g1 !== g || o1 !== o) {
+                    setTestExtra((p) => {
+                      const rows = [...(p[x.test] || [])]
+                      if (rows.some((r) => r.g === g && r.o === o)) return p
+                      const i = rows.findIndex((r) => !r.g && !r.o)
+                      if (i >= 0) rows[i] = { g, o }
+                      else if (rows.length < 2) rows.push({ g, o })
+                      return { ...p, [x.test]: rows }
+                    })
+                  }
+                } else if (x.test === 'correlation') {
                   setCorrIvIds((p) => Array.from(new Set([...p, ...x.predictorIds])))
                   setCorrDvIds((p) => Array.from(new Set([...p, x.outcomeId])))
                 } else if (!regDvIds.length) {

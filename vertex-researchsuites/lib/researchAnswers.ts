@@ -32,6 +32,99 @@ export function researchAnswers(session: any, titles: string[]): { heading: stri
     const out = (lines: string[]) => ({ heading: text, lines })
     const missing = out(['Not answered: the matching ' + x.test + ' was not run. Run it with ' + ivs.join(' and ') + ' and ' + dv + '.'])
 
+    if (x.test === 'paired' || x.test === 'wilcoxon') {
+      const r = results[x.test]
+      if (!r || r.group1Name !== ivs[0] || r.group2Name !== dv || !Number.isFinite(r.p)) return missing
+      const sig = r.p < 0.05
+      const isP = x.test === 'paired'
+      return out([
+        'Answer: ' + verdict(sig, 0) + ' ' + ivs[0] + ' and ' + dv + (sig ? ' differed' : ' did not differ') + ' significantly, ' + (isP ? 't(' + r.df + ') = ' + r.t.toFixed(3) : 'W = ' + r.w + ', Z = ' + r.z.toFixed(3)) + ', ' + pv(r.p) + '.',
+        isP ? 'Averages: ' + ivs[0] + ' ' + r.before.mean.toFixed(2) + ', ' + dv + ' ' + r.after.mean.toFixed(2) + '.' : 'This compares ranks, not averages.',
+        'Why this test: ' + (isP ? 'a paired t-test' : 'the Wilcoxon test') + ' compares two measures from the same respondents.',
+      ])
+    }
+
+    if (x.test === 'mannwhitney' || x.test === 'kruskalwallis') {
+      const runs: any[] = [results[x.test], ...(results[x.test + '_runs'] || [])]
+      const r = runs.find((r: any) => r && r.groupVariableName === ivs[0] && r.outcomeVariableName === dv)
+      if (!r || !Number.isFinite(r.p)) return missing
+      const sig = r.p < 0.05
+      const isM = x.test === 'mannwhitney'
+      return out([
+        'Answer: ' + verdict(sig, 0) + ' ' + dv + (sig ? ' differed' : ' did not differ') + ' significantly by ' + ivs[0] + ', ' + (isM ? 'U = ' + r.u + ', Z = ' + r.z.toFixed(3) : 'H(' + r.df + ') = ' + r.h.toFixed(3)) + ', ' + pv(r.p) + '.',
+        'Why this test: ' + (isM ? 'Mann-Whitney compares the ranks of two groups.' : 'Kruskal-Wallis compares the ranks of three or more groups.'),
+      ])
+    }
+
+    if (x.test === 'twowayanova') {
+      const r = results.twowayanova
+      const factors = [r?.factorAName, r?.factorBName]
+      if (!r || r.outcomeVariableName !== dv || !ivs.every((v) => factors.includes(v))) return missing
+      const rows = (r.anovaTable || []).slice(0, 3)
+      if (rows.length < 3 || !rows.every((w: any) => Number.isFinite(w.p) && Number.isFinite(w.F))) return missing
+      return out([
+        ...rows.map((w: any) => w.source + ': ' + (w.p < 0.05 ? 'significant' : 'not significant') + ' effect on ' + dv + ', F = ' + w.F.toFixed(3) + ', ' + pv(w.p) + '.'),
+        'Why this test: two-way ANOVA checks the effect of two groupings, and their combination, on one outcome.',
+      ])
+    }
+
+    if (x.test === 'chisquare') {
+      const r = results.chisquare
+      const names = [r?.rowVariableName, r?.colVariableName]
+      if (!r || !names.includes(ivs[0]) || !names.includes(dv) || !Number.isFinite(r.pearsonP)) return missing
+      const sig = r.pearsonP < 0.05
+      return out([
+        'Answer: ' + verdict(sig, 0) + ' ' + ivs[0] + ' and ' + dv + (sig ? ' were' : ' were not') + ' significantly associated, chi-square(' + r.df + ') = ' + r.pearsonChiSq.toFixed(3) + ', ' + pv(r.pearsonP) + ', Cramer\'s V = ' + r.cramersV.toFixed(3) + '.',
+        r.pctCellsUnderFive > 20 ? 'Caution: more than 20% of cells have an expected count under 5, so this result may not be reliable.' : 'Why this test: chi-square checks whether two groupings are associated.',
+      ])
+    }
+
+    if (x.test === 'mediation' || x.test === 'moderation') {
+      const med = x.test === 'mediation'
+      const mid = name(x.midId)
+      const runs: any[] = [results[x.test], ...(results[x.test + '_runs'] || [])]
+      const r = runs.find((r: any) => r && r.predictorName === ivs[0] && (med ? r.mediatorName : r.moderatorName) === mid && r.outcomeName === dv)
+      if (!r) return missing
+      if (med) {
+        if (!Number.isFinite(r.sobelP) || !Number.isFinite(r.indirectEffect)) return missing
+        const sig = r.sobelP < 0.05
+        const kind = r.pathCPrime?.p < 0.05 ? 'The direct effect is also significant, which points to partial mediation.' : 'The direct effect is not significant, which is consistent with full mediation.'
+        return out([
+          'Answer: ' + verdict(sig, 0) + ' ' + mid + (sig ? ' significantly mediated' : ' did not significantly mediate') + ' the effect of ' + ivs[0] + ' on ' + dv + ', indirect effect = ' + r.indirectEffect.toFixed(3) + ', Sobel z = ' + r.sobelZ.toFixed(3) + ', ' + pv(r.sobelP) + '.',
+          sig ? kind : 'This means the data do not show that the effect works through ' + mid + '.',
+          'Why this test: mediation checks whether a predictor affects an outcome through a third variable. On its own it does not prove cause.',
+        ])
+      }
+      const d = r.deltaR2
+      if (!Number.isFinite(d?.p)) return missing
+      const sig = d.p < 0.05
+      const slopes = (r.simpleSlopes || []).map((z: any) => z.label + ': B = ' + z.B.toFixed(3) + ', ' + pv(z.p)).join('; ')
+      return out([
+        'Answer: ' + verdict(sig, 0) + ' ' + mid + (sig ? ' significantly moderated' : ' did not significantly moderate') + ' the effect of ' + ivs[0] + ' on ' + dv + ', change in R squared = ' + d.value.toFixed(3) + ', F = ' + d.F.toFixed(3) + ', ' + pv(d.p) + '.',
+        'Effect of ' + ivs[0] + ' at each level of ' + mid + ': ' + slopes + '.',
+        'Why this test: moderation checks whether the effect of a predictor changes with a third variable.',
+      ])
+    }
+
+    if (x.test === 'ttest' || x.test === 'anova') {
+      const runs: any[] = [results[x.test], ...(results[x.test + '_runs'] || [])]
+      const r = runs.find((r: any) => r && r.groupVariableName === ivs[0] && r.outcomeVariableName === dv)
+      if (!r) return missing
+      const isT = x.test === 'ttest'
+      const s = isT ? (r.levene?.p < 0.05 ? r.unequalVariances : r.equalVariances) : r
+      if (!Number.isFinite(s?.p)) return missing
+      const sig = s.p < 0.05
+      const stat = isT ? 't = ' + s.t.toFixed(3) : 'F = ' + s.F.toFixed(3)
+      const means = isT
+        ? r.group1Label + ' (mean ' + r.group1.mean.toFixed(2) + '), ' + r.group2Label + ' (mean ' + r.group2.mean.toFixed(2) + ')'
+        : r.groupStats.map((g: any) => g.label + ' (mean ' + g.mean.toFixed(2) + ')').join(', ')
+      return out([
+        'Answer: ' + verdict(sig, 0) + ' ' + dv + (sig ? ' differed' : ' did not differ') + ' significantly by ' + ivs[0] + ', ' + stat + ', ' + pv(s.p) + '.',
+        'Group averages: ' + means + '.',
+        'Why this test: ' + (isT ? 'a t-test compares the averages of two groups.' : 'ANOVA compares the averages of three or more groups.'),
+      ])
+    }
+
     if (x.test === 'correlation') {
       const m: any[] = results.correlation?.matrix || []
       const a = m.findIndex((r) => r.name === ivs[0])
