@@ -24,6 +24,7 @@ export function researchAnswers(session: any, titles: string[]): { heading: stri
     const ivs: string[] = (x.predictorIds || []).map(name)
     const dv = name(x.outcomeId)
     const verdict = (sig: boolean, sign: number) => {
+      if (sig && !nul && (/\b(higher|lower|more|less|greater|better|worse|increas|decreas|improv|reduc)/.test(low) || (sign === 0 && /\b(positive|negative)/.test(low)))) return 'Significant, but check the direction in the table before concluding.'
       if (question) return sig ? 'Yes.' : 'No clear evidence.'
       if (nul) return sig ? 'Null hypothesis rejected.' : 'Null hypothesis not rejected.'
       const wrong = (/\bnegative/.test(low) && sign > 0) || (/\bpositive/.test(low) && sign < 0)
