@@ -1,3 +1,4 @@
+import { getLockInfo } from '@/lib/vaultLock'
 export const maxDuration = 60;
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -74,9 +75,22 @@ export async function POST(req: NextRequest) {
   const { data: s } = await db.from('pilot_study_sessions').select('user_id,status').eq('id', sid).maybeSingle()
   if (!s || s.user_id !== user.id) return NextResponse.json({ error: 'Session not found' }, { status: 404 })
   // Already-completed sessions were paid for: allow re-opening the results.
+  const admin: any = adminDb()
+  if (!admin) return NextResponse.json({ error: 'Service is not configured.' }, { status: 500 })
+  const lock = await getLockInfo(admin, user.id, sid)
+  if (!lock.ok) return NextResponse.json({ error: 'Please try again in a moment.' }, { status: 503 })
+  if (lock.locked) {
+    const { data: row, error: pErr } = await admin.from('vault_payloads').select('payload').eq('item_id', lock.itemId).eq('user_id', user.id).maybeSingle()
+    if (pErr) return NextResponse.json({ error: 'Please try again in a moment.' }, { status: 503 })
+    if (row?.payload?.results) return preview(admin, lock.itemId, row.payload.results)
+    return handleCalc(req, (r, i) => sealPilot(admin, user.id, sid, lock.itemId, r, i))
+  }
   if (s.status === 'completed') return handleCalc(req)
   const gate = await checkOpenJob(db, user.id, 'pilot_study')
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status })
+  if (!gate.ok) {
+    if (gate.status !== 402 || process.env.VAULT_ENABLED !== 'true') return NextResponse.json({ error: gate.error }, { status: gate.status })
+    return handleCalc(req, (r, i) => sealPilot(admin, user.id, sid, '', r, i))
+  }
   const res = await handleCalc(req)
   if (res.status >= 500) {
     await markJob(db, user.id, gate.jobId, 'failed', 'http ' + res.status)
@@ -87,7 +101,7 @@ export async function POST(req: NextRequest) {
   return res
 }
 
-async function handleCalc(req: NextRequest): Promise<NextResponse> {
+async function handleCalc(req: NextRequest, seal?: (r: any, i: any) => Promise<NextResponse>): Promise<NextResponse> {
   try {
     const { sessionId } = await req.json()
     if (!sessionId) {
@@ -344,7 +358,9 @@ Return ONLY a raw JSON object, no markdown fences, no preamble, in exactly this 
       }
     }
 
-    const resultsReadyAt = new Date().toISOString()
+    if (seal) return seal(results, interpretations)
+
+      const resultsReadyAt = new Date().toISOString()
 
       const { error: saveError, data: savedRows } = await supabase
         .from('pilot_study_sessions')
@@ -402,4 +418,29 @@ Return ONLY a raw JSON object, no markdown fences, no preamble, in exactly this 
   } catch (err) {
     return NextResponse.json({ error: 'Calculation failed' }, { status: 500 })
   }
+}
+
+async function preview(db: any, itemId: string, results: any): Promise<NextResponse> {
+  const { data: it } = await db.from('vault_items').select('balance_amount, status').eq('id', itemId).single()
+  if (!it) return NextResponse.json({ error: 'Please try again.' }, { status: 500 })
+  const c = (results.constructs || [])[0] || {}
+  return NextResponse.json({ locked: true, itemId, balance: Number(it.balance_amount), expired: it.status === 'expired', first: { name: c.name, k: c.k, n: c.n, alpha: c.alpha } })
+}
+
+async function sealPilot(db: any, userId: string, sid: string, itemId: string, results: any, interpretation: any): Promise<NextResponse> {
+  const fail = (m: string) => NextResponse.json({ error: m }, { status: 500 })
+  let id = itemId
+  if (!id) {
+    const { data: d, error } = await db.rpc('vault_start_deposit', { p_user_id: userId, p_feature_kind: 'pilot', p_label: 'Pilot Study' })
+    if (error || !d || d.error) {
+      console.error('pilot vault start:', error?.message || d?.error)
+      return fail(d?.error === 'limit' ? 'You have too many unpaid previews. Please unlock one in your Vault first.' : 'Could not prepare your preview. Please try again.')
+    }
+    id = d.item_id
+    const { error: lErr } = await db.from('vault_items').update({ session_id: sid }).eq('id', id)
+    if (lErr) return fail('Could not prepare your preview. Please try again.')
+  }
+  const { error: vErr } = await db.from('vault_payloads').upsert({ item_id: id, user_id: userId, payload: { kind: 'pilot', results, interpretation } })
+  if (vErr) return fail('Could not save your results. Please try again.')
+  return preview(db, id, results)
 }

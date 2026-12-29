@@ -15,7 +15,7 @@ export default function PilotStudyUploadPage() {
         const { data: pr } = await supabase.from('feature_pricing').select('price').eq('feature_name', 'pilot_study').maybeSingle()
         if (pr && Number(pr.price) > 0) {
           const { data: jobs } = await supabase.from('feature_jobs').select('id').eq('user_id', user.id).eq('feature', 'pilot_study').eq('status', 'open').gt('deadline_at', new Date().toISOString()).limit(1)
-          if (!jobs || jobs.length === 0) router.replace('/pilot-study/pricing')
+          void jobs
         }
       })().catch(() => {})
     } catch {}

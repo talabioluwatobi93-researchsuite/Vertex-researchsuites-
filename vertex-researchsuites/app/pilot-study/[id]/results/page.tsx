@@ -161,6 +161,7 @@ export default function PilotStudyResultsPage() {
           return
         }
 
+        if (data.locked) { window.location.href = '/pilot-study/' + sessionId + '/preview'; return }
         const interpData = normalizeInterp(data.interpretations ?? data.interpretation)
         setConstructResults(data.results.constructs || [])
         setCombined(data.results.combined || null)

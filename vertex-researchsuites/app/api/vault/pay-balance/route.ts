@@ -66,7 +66,12 @@ export async function POST(req: NextRequest) {
         .eq('user_id', user.id)
         .maybeSingle()
       const pl: any = pRow?.payload
-      if (pl && pl.results && pl.interpretation) {
+      if (pl && pl.kind === 'pilot') {
+        const { error: pErr } = await db.from('pilot_study_sessions')
+          .update({ results: pl.results, interpretation: pl.interpretation, status: 'completed', results_ready_at: new Date(Date.now() - 10 * 60 * 1000).toISOString(), updated_at: new Date().toISOString() })
+          .eq('id', item.session_id).eq('user_id', user.id)
+        if (pErr) throw pErr
+      } else if (pl && pl.results && pl.interpretation) {
         const { data: sess, error: sErr } = await db
           .from('quantitative_analysis_sessions')
           .select('interpretation')
